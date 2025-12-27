@@ -264,6 +264,60 @@ function App() {
                   <MermaidDiagram chart={result.architecture_diagram} />
                 </div>
               </TabsContent>
+
+              {/* Q&A Preparation View */}
+              <TabsContent value="qa" data-testid="qa-content">
+                <div className="space-y-6">
+                  {result.quality_notes?.qa_preparation && (
+                    <>
+                      {/* Tough Questions */}
+                      <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-6">
+                        <h3 className="text-2xl font-semibold text-slate-900 mb-4">Tough Questions</h3>
+                        <div className="space-y-4">
+                          {result.quality_notes.qa_preparation.tough_questions?.map((qa, index) => (
+                            <div key={index} className="border-l-4 border-blue-500 pl-4 py-2">
+                              <p className="font-medium text-slate-900 mb-2">Q: {qa.question}</p>
+                              <p className="text-slate-700 mb-2">{qa.suggested_answer}</p>
+                              <ul className="list-disc list-inside text-sm text-slate-600 space-y-1">
+                                {qa.key_points?.map((point, i) => (
+                                  <li key={i}>{point}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Objections */}
+                      <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-6">
+                        <h3 className="text-2xl font-semibold text-slate-900 mb-4">Investor Objections</h3>
+                        <div className="space-y-4">
+                          {result.quality_notes.qa_preparation.objections?.map((obj, index) => (
+                            <div key={index} className="border-l-4 border-orange-500 pl-4 py-2">
+                              <p className="font-medium text-slate-900 mb-2">Objection: {obj.objection}</p>
+                              <p className="text-slate-700 mb-1">Response: {obj.response}</p>
+                              <p className="text-sm text-slate-600 italic">Evidence: {obj.evidence}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Follow-up Topics */}
+                      <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-6">
+                        <h3 className="text-2xl font-semibold text-slate-900 mb-4">Follow-up Topics</h3>
+                        <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {result.quality_notes.qa_preparation.follow_up_topics?.map((topic, index) => (
+                            <li key={index} className="flex items-start">
+                              <span className="text-slate-400 mr-2">→</span>
+                              <span className="text-slate-700">{topic}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </TabsContent>
             </Tabs>
           </div>
         </div>
