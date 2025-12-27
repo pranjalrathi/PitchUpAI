@@ -170,17 +170,17 @@ async def analyze_repo_understanding(state: PitchUpState, api_key: str):
         system_message="You are a startup analyst. Analyze repositories as products, not code."
     ).with_model("anthropic", "claude-sonnet-4-5-20250929")
     
-    # Prepare repository context
+    # Prepare repository context (limit data sent to AI)
     repo_context = f"""Repository: {state.repo_data['repo_name']}
 Owner: {state.repo_data['owner']}
 Description: {state.repo_data['description']}
 Language: {state.repo_data['language']}
 Stars: {state.repo_data['stars']} | Forks: {state.repo_data['forks']}
 
-README (first 2000 chars):
-{state.repo_data['readme'][:2000]}
+README (first 1500 chars):
+{state.repo_data['readme'][:1500]}
 
-Folder Structure (top items):
+Folder Structure (top 20 items):
 {', '.join([item['path'] for item in state.repo_data['folder_structure'][:20] if '/' not in item['path']])}
 """
     
