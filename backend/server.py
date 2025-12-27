@@ -666,17 +666,18 @@ async def review_pitch_quality(state: PitchUpState, api_key: str):
         system_message="You are a pitch deck reviewer. Identify issues without rewriting content."
     ).with_model("anthropic", "claude-sonnet-4-5-20250929")
     
-    # Prepare content for review
+    # Prepare content for review (limit data sent to AI)
     import json
-    deck_content = json.dumps(state.pitch_deck, indent=2)
+    # Only send first 5 slides to avoid token limits
+    deck_content = json.dumps(state.pitch_deck[:5], indent=2)
     
     review_prompt = f"""Review this pitch deck and script for quality issues.
 
-PITCH DECK:
+PITCH DECK (first 5 slides):
 {deck_content}
 
-PITCH SCRIPT (first 500 chars):
-{state.pitch_script[:500]}...
+PITCH SCRIPT (first 800 chars):
+{state.pitch_script[:800]}...
 
 PRODUCT UNDERSTANDING:
 - Product: {state.ground_truth.get('product_name')}
