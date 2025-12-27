@@ -652,7 +652,10 @@ Return ONLY the JSON, nothing else."""
 
 async def add_quality_notes(state: PitchUpState):
     """Add quality assessment notes to the state"""
-    state.quality_notes = {
+    if not state.quality_notes:
+        state.quality_notes = {}
+    
+    state.quality_notes.update({
         "deck_slide_count": len(state.pitch_deck) if state.pitch_deck else 0,
         "script_word_count": len(state.pitch_script.split()) if state.pitch_script else 0,
         "has_architecture": bool(state.architecture_diagram),
@@ -664,7 +667,7 @@ async def add_quality_notes(state: PitchUpState):
             state.pitch_script,
             state.architecture_diagram
         ])
-    }
+    })
 # API Routes
 @api_router.get("/")
 async def root():
