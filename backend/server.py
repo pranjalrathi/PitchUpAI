@@ -392,7 +392,7 @@ Return the three-paragraph business story only, no labels or headers."""
 
 
 async def generate_pitch_deck(state: PitchUpState, api_key: str):
-    """Step 4: Generate 10-slide pitch deck with visual suggestions"""
+    """Step 4: Generate 10-slide pitch deck using business story and ground truth"""
     deck_chat = LlmChat(
         api_key=api_key,
         session_id=f"deck-{state.repo_data['repo_name']}",
@@ -411,7 +411,7 @@ PRODUCT UNDERSTANDING:
 BUSINESS NARRATIVE:
 {state.business_story}
 
-REPOSITORY METRICS:
+REPOSITORY METRICS (REAL DATA):
 - Stars: {state.repo_data.get('stars', 0):,}
 - Forks: {state.repo_data.get('forks', 0):,}
 - Language: {state.repo_data.get('language', 'Unknown')}
@@ -429,21 +429,46 @@ Create EXACTLY 10 slides with this fixed structure:
 9. Why This Wins - Competitive advantages
 10. Ask - What you're seeking from investors
 
+CRITICAL RULES - DO NOT INVENT NUMBERS:
+
+❌ DO NOT invent:
+- Funding amounts ("$250,000 seed round")
+- Revenue numbers ("$500K ARR")
+- User counts ("10,000 active users")
+- Growth percentages ("300% year-over-year")
+- Market size ("$50B TAM")
+- Conversion rates ("15% conversion")
+- Retention metrics ("90% retention")
+
+✅ INSTEAD USE:
+- "Seeking early-stage support to accelerate development"
+- "Building sustainable business model around [product]"
+- "Growing developer community" (if GitHub stars show this)
+- "Strong community adoption" (if stars/forks are high)
+- "Established user base" (if metrics support this)
+- "Large addressable market in [category]"
+- Generic descriptions without specific numbers
+
+✅ ONLY MENTION NUMBERS IF:
+- GitHub stars/forks (provided above)
+- Years in development (if obvious from repo age)
+- Number of contributors (if you see this data)
+- Programming languages used (from repo data)
+
+SLIDE 10 (ASK) - KEEP GENERIC:
+Instead of: "Seeking $500K to hire 3 engineers"
+Write: "Seeking early-stage investment to:
+- Expand development team
+- Accelerate product development  
+- Grow community and adoption"
+
 REQUIREMENTS for each slide:
 - headline: Compelling slide title (4-8 words)
 - content: Array of 3-5 bullet points (10-15 words max each)
-- visual_suggestion: Specific visual/design recommendation for the slide
+- visual_suggestion: Specific visual/design recommendation
 - Use business language, not technical jargon
 - Focus on value and impact
-
-Visual suggestions should be concrete and specific, such as:
-- "Large product logo centered with tagline, gradient background"
-- "Pain point icons with dollar amounts, before/after comparison"
-- "Product screenshot with key features highlighted"
-- "Flow diagram showing user journey"
-- "Bar chart comparing to competitors"
-- "Timeline with milestones and dates"
-- "World map showing customer locations"
+- BE CONSERVATIVE - avoid claims you can't back up
 
 Return as JSON array with this exact structure:
 [
@@ -489,13 +514,13 @@ IMPORTANT: Return ONLY the JSON array, no additional text or markdown."""
             {
                 "slide_number": 1,
                 "headline": state.repo_data.get('repo_name', 'Product'),
-                "content": [state.ground_truth.get('one_line_summary', 'Innovative solution'), "GitHub repository analysis", f"{state.repo_data.get('stars', 0):,} stars"],
+                "content": [state.ground_truth.get('one_line_summary', 'Innovative solution'), "Open source project", f"{state.repo_data.get('stars', 0):,} GitHub stars"],
                 "visual_suggestion": "Product logo centered with clean background"
             },
             {
                 "slide_number": 2,
                 "headline": "Problem",
-                "content": [state.ground_truth.get('core_problem', 'Technical challenge'), "Significant market pain point", "High cost of current solutions"],
+                "content": [state.ground_truth.get('core_problem', 'Technical challenge'), "Significant market need", "High cost of current solutions"],
                 "visual_suggestion": "Problem icons with cost indicators"
             }
         ]
