@@ -455,7 +455,10 @@ async def generate_pitch(request: GenerateRequest):
         if request.project_explanation:
             state.project_explanation = request.project_explanation
         
-        # Step 2: Generate business story
+        # Step 2: Analyze Repo Understanding (AI)
+        await analyze_repo_understanding(state, api_key)
+        
+        # Step 3: Generate business story
         await generate_business_story(state, api_key)
         
         # Step 3: Generate pitch deck (reads from business_story)
