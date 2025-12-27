@@ -243,36 +243,55 @@ function App() {
                 </TabsTrigger>
               </TabsList>
 
-              {/* Deck View */}
+              {/* Deck View - Editable */}
               <TabsContent value="deck" data-testid="deck-content">
+                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <p className="text-sm text-blue-800">
+                    ✏️ <strong>Editable:</strong> Click on any headline or bullet point to edit. Changes are saved locally and won't trigger regeneration.
+                  </p>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {result.pitch_deck.map((slide, index) => (
+                  {editableDeck && editableDeck.map((slide, index) => (
                     <div
                       key={index}
                       data-testid={`slide-${index}`}
-                      className="aspect-video bg-white border border-slate-200 shadow-lg p-6 rounded-xl flex flex-col justify-between relative overflow-hidden group hover:border-slate-300 transition-all hover:-translate-y-1"
+                      className="aspect-video bg-white border border-slate-200 shadow-lg p-6 rounded-xl flex flex-col justify-between relative overflow-hidden group hover:border-slate-300 transition-all"
                     >
                       <div>
                         <div className="text-sm font-medium text-slate-500 uppercase tracking-wide mb-3">
                           Slide {slide.slide_number || index + 1}
                         </div>
-                        <h3 className="text-2xl md:text-3xl font-medium text-slate-900 mb-4">
-                          {slide.headline || slide.title}
-                        </h3>
+                        <input
+                          type="text"
+                          value={slide.headline || slide.title}
+                          onChange={(e) => handleSlideEdit(index, 'headline', e.target.value)}
+                          className="text-2xl md:text-3xl font-medium text-slate-900 mb-4 w-full border-0 border-b-2 border-transparent focus:border-blue-500 focus:outline-none bg-transparent"
+                          placeholder="Slide headline"
+                        />
                         <ul className="space-y-2 mb-4">
                           {slide.content.map((point, i) => (
                             <li key={i} className="text-base text-slate-600 leading-relaxed flex items-start">
                               <span className="mr-2 text-slate-400">•</span>
-                              <span>{point}</span>
+                              <input
+                                type="text"
+                                value={point}
+                                onChange={(e) => handleBulletEdit(index, i, e.target.value)}
+                                className="flex-1 border-0 border-b border-transparent focus:border-blue-400 focus:outline-none bg-transparent"
+                                placeholder="Bullet point"
+                              />
                             </li>
                           ))}
                         </ul>
                       </div>
                       {slide.visual_suggestion && (
                         <div className="mt-auto pt-3 border-t border-slate-100">
-                          <p className="text-xs text-slate-500 italic">
-                            💡 Visual: {slide.visual_suggestion}
-                          </p>
+                          <textarea
+                            value={slide.visual_suggestion}
+                            onChange={(e) => handleSlideEdit(index, 'visual_suggestion', e.target.value)}
+                            className="text-xs text-slate-500 italic w-full border-0 focus:border-blue-400 focus:outline-none bg-transparent resize-none"
+                            rows={2}
+                            placeholder="Visual suggestion"
+                          />
                         </div>
                       )}
                     </div>
