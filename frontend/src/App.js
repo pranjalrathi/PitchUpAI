@@ -276,7 +276,14 @@ function App() {
                         <div className="space-y-4">
                           {result.quality_notes.qa_preparation.tough_questions?.map((qa, index) => (
                             <div key={index} className="border-l-4 border-blue-500 pl-4 py-2">
-                              <p className="font-medium text-slate-900 mb-2">Q: {qa.question}</p>
+                              <div className="flex justify-between items-start mb-2">
+                                <p className="font-medium text-slate-900 flex-1">Q: {qa.question}</p>
+                                {qa.estimated_time && (
+                                  <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded ml-2">
+                                    ⏱️ {qa.estimated_time}
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-slate-700 mb-2">{qa.suggested_answer}</p>
                               <ul className="list-disc list-inside text-sm text-slate-600 space-y-1">
                                 {qa.key_points?.map((point, i) => (
