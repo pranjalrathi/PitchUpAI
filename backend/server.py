@@ -73,6 +73,73 @@ class GenerateResponse(BaseModel):
     message: str
     data: Optional[dict] = None
 
+# ===== RETRY LOGIC FOR AI STEPS =====
+async def retry_on_error(func, *args, **kwargs):
+    """
+    Retry wrapper for AI functions that may fail with 502 or timeout.
+    
+    Retries once if:
+    - 502 Bad Gateway error
+    - Timeout error
+    - Connection error
+    
+    Returns friendly error message on second failure.
+    """
+    attempt = 0
+    last_error = None
+    
+    while attempt <= MAX_RETRIES:
+        try:
+            result = await func(*args, **kwargs)
+            if attempt > 0:
+                logging.info(f"✓ Retry succeeded for {func.__name__}")
+            return result
+            
+        except Exception as e:
+            attempt += 1
+            last_error = e
+            error_str = str(e).lower()
+            
+            # Check if it's a retryable error
+            is_retryable = (
+                '502' in error_str or
+                'bad gateway' in error_str or
+                'timeout' in error_str or
+                'timed out' in error_str or
+                'connection' in error_str or
+                'temporarily unavailable' in error_str
+            )
+            
+            if is_retryable and attempt <= MAX_RETRIES:
+                logging.warning(f"⚠ {func.__name__} failed (attempt {attempt}/{MAX_RETRIES + 1}): {error_str}")
+                logging.info(f"Retrying in {RETRY_DELAY} seconds...")
+                await asyncio.sleep(RETRY_DELAY)
+                continue
+            else:
+                # Either not retryable or exceeded retries
+                if attempt > MAX_RETRIES:
+                    logging.error(f"✗ {func.__name__} failed after {attempt} attempts")
+                raise
+    
+    # Should not reach here, but handle it
+    raise last_error if last_error else Exception("Unknown error")
+
+
+def create_friendly_error(step_name: str, error: Exception) -> str:
+    """Create user-friendly error message based on the error type"""
+    error_str = str(error).lower()
+    
+    if '502' in error_str or 'bad gateway' in error_str:
+        return f"The AI service is temporarily unavailable while generating {step_name}. Please try again in a moment."
+    elif 'timeout' in error_str or 'timed out' in error_str:
+        return f"The AI took too long to generate {step_name}. This usually happens during high load. Please try again."
+    elif 'rate limit' in error_str:
+        return f"Too many requests. Please wait a minute before generating another pitch."
+    elif 'connection' in error_str:
+        return f"Connection issue while generating {step_name}. Please check your internet connection and try again."
+    else:
+        return f"Unable to generate {step_name} at this time. Please try again. If the problem persists, contact support."
+
 # Helper function to fetch GitHub repo info
 async def fetch_github_repo_info(repo_url: str, state: PitchUpState):
     """Fetch repository data: README, folder structure, and dependency files"""
