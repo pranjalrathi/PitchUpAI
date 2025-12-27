@@ -68,10 +68,10 @@ async def fetch_github_repo_info(repo_url: str, state: PitchUpState):
             repo_response = await client.get(repo_url_api)
             repo_info = repo_response.json() if repo_response.status_code == 200 else {}
             
-            # 2. Fetch README.md (limit to 5000 chars)
+            # 2. Fetch README.md (limit to 3000 chars)
             readme_url = f"https://api.github.com/repos/{owner}/{repo_name}/readme"
             readme_response = await client.get(readme_url, headers={"Accept": "application/vnd.github.v3.raw"})
-            readme_content = readme_response.text[:5000] if readme_response.status_code == 200 else "No README found"
+            readme_content = readme_response.text[:3000] if readme_response.status_code == 200 else "No README found"
             
             # 3. Fetch folder structure (tree)
             default_branch = repo_info.get("default_branch", "main")
