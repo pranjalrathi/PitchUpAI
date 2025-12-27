@@ -255,146 +255,53 @@ async def add_quality_notes(state: PitchUpState):
             state.architecture_diagram
         ])
     }
+# API Routes
 @api_router.get("/")
 async def root():
     return {"message": "PitchUpAI API"}
 
 @api_router.post("/generate", response_model=dict)
 async def generate_pitch(request: GenerateRequest):
-    """Generate pitch deck, script, and architecture diagram"""
+    """Generate pitch deck, script, and architecture diagram using shared state"""
     try:
-        # Step 1: Analyze GitHub Repository
-        repo_info = await fetch_github_repo_info(request.repo_url)
-        if not repo_info:
-            raise HTTPException(status_code=400, detail="Failed to fetch repository information")
+        # Initialize shared state
+        state = PitchUpState()
         
-        # Initialize Claude Sonnet 4.5
+        # Get API key
         api_key = os.environ.get('EMERGENT_LLM_KEY', '')
         if not api_key:
             raise HTTPException(status_code=500, detail="API key not configured")
         
-        # Step 2: Generate Pitch Deck
-        deck_chat = LlmChat(
-            api_key=api_key,
-            session_id=f"deck-{repo_info['repo_name']}",
-            system_message="You are a startup pitch expert. Generate compelling pitch deck content."
-        ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+        # Step 1: Fetch and analyze GitHub repository
+        success = await fetch_github_repo_info(request.repo_url, state)
+        if not success or not state.repo_data:
+            raise HTTPException(status_code=400, detail="Failed to fetch repository information")
         
-        deck_prompt = f"""Based on this GitHub repository, create a 8-slide startup pitch deck.
-
-Repository: {repo_info['repo_name']}
-Description: {repo_info['description']}
-Language: {repo_info['language']}
-Topics: {', '.join(repo_info['topics'])}
-README excerpt: {repo_info['readme'][:1000]}
-
-Create exactly 8 slides with the following structure:
-1. Problem
-2. Solution
-3. Product
-4. Market
-5. Business Model
-6. Traction
-7. Competition
-8. Ask
-
-For each slide, provide:
-- title: (short title)
-- content: (2-3 bullet points, concise)
-
-Return as JSON array with this structure:
-[
-  {{"title": "Problem", "content": ["Point 1", "Point 2", "Point 3"]}},
-  ...
-]
-
-Only return the JSON array, nothing else."""
+        # Step 2: Generate business story
+        await generate_business_story(state, api_key)
         
-        deck_message = UserMessage(text=deck_prompt)
-        deck_response = await deck_chat.send_message(deck_message)
+        # Step 3: Generate pitch deck (reads from business_story)
+        await generate_pitch_deck(state, api_key)
         
-        # Parse deck response
-        import json
-        try:
-            deck_response_clean = deck_response.strip()
-            if deck_response_clean.startswith('```json'):
-                deck_response_clean = deck_response_clean[7:]
-            if deck_response_clean.startswith('```'):
-                deck_response_clean = deck_response_clean[3:]
-            if deck_response_clean.endswith('```'):
-                deck_response_clean = deck_response_clean[:-3]
-            pitch_deck = json.loads(deck_response_clean.strip())
-        except:
-            pitch_deck = [
-                {"title": "Pitch Deck", "content": ["Generated content available", "See full response", deck_response[:100]]}
-            ]
+        # Step 4: Generate pitch script (reads from business_story and deck)
+        await generate_pitch_script(state, api_key)
         
-        # Step 3: Generate Pitch Script
-        script_chat = LlmChat(
-            api_key=api_key,
-            session_id=f"script-{repo_info['repo_name']}",
-            system_message="You are a pitch coach. Create compelling 3-minute pitch scripts."
-        ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+        # Step 5: Generate architecture diagram (reads from repo_data and ground_truth)
+        await generate_architecture_diagram(state, api_key)
         
-        script_prompt = f"""Create a compelling 3-minute pitch script for this startup based on the repository.
-
-Repository: {repo_info['repo_name']}
-Description: {repo_info['description']}
-README excerpt: {repo_info['readme'][:800]}
-
-The script should:
-- Be exactly 3 minutes when spoken (approximately 450 words)
-- Have a strong hook in the first 15 seconds
-- Cover: Problem, Solution, Market, Traction, Team, Ask
-- End with a clear call to action
-- Be conversational and engaging
-
-Provide only the script text, no additional formatting or labels."""
+        # Step 6: Add quality notes
+        await add_quality_notes(state)
         
-        script_message = UserMessage(text=script_prompt)
-        pitch_script = await script_chat.send_message(script_message)
-        
-        # Step 4: Generate Architecture Diagram (Mermaid)
-        arch_chat = LlmChat(
-            api_key=api_key,
-            session_id=f"arch-{repo_info['repo_name']}",
-            system_message="You are a system architect. Create clear Mermaid diagrams."
-        ).with_model("anthropic", "claude-sonnet-4-5-20250929")
-        
-        arch_prompt = f"""Based on this repository, create a system architecture diagram in Mermaid syntax.
-
-Repository: {repo_info['repo_name']}
-Description: {repo_info['description']}
-Language: {repo_info['language']}
-README excerpt: {repo_info['readme'][:800]}
-
-Create a flowchart showing:
-- Main components/services
-- Data flow
-- External integrations
-- User interactions
-
-Use Mermaid flowchart syntax (graph TD). Make it clear and professional.
-Return ONLY the Mermaid code, starting with 'graph TD' or 'graph LR', nothing else."""
-        
-        arch_message = UserMessage(text=arch_prompt)
-        architecture_diagram = await arch_chat.send_message(arch_message)
-        
-        # Clean up mermaid code
-        architecture_clean = architecture_diagram.strip()
-        if architecture_clean.startswith('```mermaid'):
-            architecture_clean = architecture_clean[10:]
-        if architecture_clean.startswith('```'):
-            architecture_clean = architecture_clean[3:]
-        if architecture_clean.endswith('```'):
-            architecture_clean = architecture_clean[:-3]
-        
+        # Return complete state
         return {
             "status": "success",
-            "repo_info": repo_info,
-            "pitch_deck": pitch_deck,
-            "pitch_script": pitch_script.strip(),
-            "architecture_diagram": architecture_clean.strip()
+            "repo_info": state.repo_data,
+            "ground_truth": state.ground_truth,
+            "business_story": state.business_story,
+            "pitch_deck": state.pitch_deck,
+            "pitch_script": state.pitch_script,
+            "architecture_diagram": state.architecture_diagram,
+            "quality_notes": state.quality_notes
         }
         
     except HTTPException:
