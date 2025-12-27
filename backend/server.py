@@ -246,43 +246,59 @@ Return ONLY the JSON object, nothing else."""
 
 
 async def generate_business_story(state: PitchUpState, api_key: str):
-    """Step 2: Generate business story from repo understanding"""
+    """Step 3: Convert ground_truth into compelling business language"""
     story_chat = LlmChat(
         api_key=api_key,
         session_id=f"story-{state.repo_data['repo_name']}",
-        system_message="You are a business analyst. Create compelling business narratives from product analysis."
+        system_message="You are a business storyteller. Transform technical products into compelling business narratives."
     ).with_model("anthropic", "claude-sonnet-4-5-20250929")
     
-    # Use structured ground_truth data
-    ground_truth_summary = f"""Product Analysis:
-- Product: {state.ground_truth.get('product_name', 'Unknown')}
-- Summary: {state.ground_truth.get('one_line_summary', '')}
-- Target User: {state.ground_truth.get('target_user', '')}
-- Core Problem: {state.ground_truth.get('core_problem', '')}
-- Key Features: {', '.join(state.ground_truth.get('key_features', []))}
-- Primary Use Case: {state.ground_truth.get('primary_use_case', '')}
-- Confidence: {state.ground_truth.get('confidence_level', 'medium')}"""
+    # Prepare context from ground_truth
+    import json
+    ground_truth_json = json.dumps(state.ground_truth, indent=2)
     
     # Include user's project explanation if provided
     user_context = ""
     if state.project_explanation:
-        user_context = f"\n\nUser's Project Explanation: {state.project_explanation}"
+        user_context = f"\n\nUser's Additional Context: {state.project_explanation}"
     
-    story_prompt = f"""Based on this product analysis, create a compelling business story.
+    # Include repository traction metrics
+    traction_context = f"""
+Repository Metrics:
+- Stars: {state.repo_data.get('stars', 0):,}
+- Forks: {state.repo_data.get('forks', 0):,}
+- Primary Language: {state.repo_data.get('language', 'Unknown')}"""
+    
+    story_prompt = f"""Convert this technical product analysis into business language.
 
-{ground_truth_summary}{user_context}
+Ground Truth (Product Understanding):
+{ground_truth_json}{user_context}{traction_context}
 
-Repository Stats:
-- Stars: {state.repo_data.get('stars', 0)}
-- Language: {state.repo_data.get('language', 'Unknown')}
+Write a business narrative focusing on THREE key elements:
 
-Analyze:
-1. What problem does this solve?
-2. Who are the target users?
-3. What's the unique value proposition?
-4. What's the market opportunity?
+1. USER PAIN
+   - What specific frustration do users face daily?
+   - What is the cost of this pain (time, money, productivity)?
+   - How does this pain affect their work or business?
 
-Provide a concise 2-3 paragraph business story that captures the essence of this project as a startup opportunity."""
+2. WHY EXISTING SOLUTIONS FAIL
+   - What alternatives exist today?
+   - What are their specific limitations or gaps?
+   - Why do users tolerate the pain instead of using alternatives?
+
+3. WHY THIS PRODUCT MATTERS
+   - What fundamental approach makes this different?
+   - What tangible impact does it create?
+   - Why is this the right solution now?
+
+Format:
+- Write 3 clear paragraphs, one for each element
+- Use concrete language, not buzzwords
+- Focus on business impact, not technical features
+- Keep each paragraph 3-5 sentences
+- Be specific and grounded in the actual product
+
+Return the three-paragraph business story only, no labels or headers."""
     
     story_message = UserMessage(text=story_prompt)
     state.business_story = await story_chat.send_message(story_message)
