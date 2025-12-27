@@ -109,36 +109,60 @@ function App() {
                   <p className="text-sm text-slate-500">This may take a minute...</p>
                 </div>
               ) : (
-                <>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    GitHub Repository URL
-                  </label>
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <div className="relative flex-1">
+                <div className="space-y-6">
+                  {/* GitHub URL Input */}
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      GitHub Repository URL <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
                       <Github className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                       <Input
                         data-testid="repo-url-input"
                         type="text"
                         value={repoUrl}
                         onChange={(e) => setRepoUrl(e.target.value)}
-                        onKeyPress={(e) => e.key === 'Enter' && handleGenerate()}
+                        onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleGenerate()}
                         placeholder="https://github.com/username/repository"
-                        className="w-full text-xl p-6 pl-12 rounded-xl border-2 border-slate-200 focus:border-slate-900 transition-all shadow-sm placeholder:text-slate-400 bg-white"
+                        className="w-full text-lg p-4 pl-12 rounded-xl border-2 border-slate-200 focus:border-slate-900 transition-all shadow-sm placeholder:text-slate-400 bg-white"
                       />
                     </div>
-                    <Button
-                      data-testid="generate-button"
-                      onClick={handleGenerate}
-                      disabled={loading}
-                      className="bg-slate-900 text-white hover:bg-slate-800 shadow-lg hover:shadow-xl transition-all duration-300 px-8 py-6 text-lg font-medium rounded-xl h-auto"
-                    >
-                      Generate Pitch
-                    </Button>
                   </div>
-                  <p className="text-sm text-slate-500 mt-3">
-                    Enter any public GitHub repository to generate a complete pitch package
+
+                  {/* Project Explanation Input */}
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      Project Explanation <span className="text-slate-400 text-xs">(Optional)</span>
+                    </label>
+                    <textarea
+                      data-testid="project-explanation-input"
+                      value={projectExplanation}
+                      onChange={(e) => setProjectExplanation(e.target.value)}
+                      placeholder="Briefly explain what this project does and why it matters (1-2 lines)"
+                      rows={3}
+                      maxLength={200}
+                      className="w-full text-base p-4 rounded-xl border-2 border-slate-200 focus:border-slate-900 transition-all shadow-sm placeholder:text-slate-400 bg-white resize-none"
+                    />
+                    <p className="text-xs text-slate-500 mt-1">
+                      {projectExplanation.length}/200 characters
+                    </p>
+                  </div>
+
+                  {/* Generate Button */}
+                  <Button
+                    data-testid="generate-button"
+                    onClick={handleGenerate}
+                    disabled={loading}
+                    className="w-full bg-slate-900 text-white hover:bg-slate-800 shadow-lg hover:shadow-xl transition-all duration-300 px-8 py-6 text-lg font-medium rounded-xl h-auto"
+                  >
+                    <Sparkles className="w-5 h-5 mr-2" />
+                    Generate Pitch
+                  </Button>
+
+                  <p className="text-sm text-slate-500 text-center">
+                    AI will analyze your repository and generate a complete pitch package
                   </p>
-                </>
+                </div>
               )}
             </div>
           </div>
