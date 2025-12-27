@@ -377,10 +377,31 @@ function App() {
 
               {/* Deck View - Editable */}
               <TabsContent value="deck" data-testid="deck-content">
-                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                  <p className="text-sm text-blue-800">
-                    ✏️ <strong>Editable:</strong> Click on any headline or bullet point to edit. Changes are saved locally and won't trigger regeneration.
-                  </p>
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg flex-1 mr-4">
+                    <p className="text-sm text-blue-800">
+                      ✏️ <strong>Editable:</strong> Click on any headline or bullet point to edit. Changes are saved locally and won't trigger regeneration.
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={handleRegenerateDeck}
+                      variant="outline"
+                      size="sm"
+                      className="border-blue-500 text-blue-700 hover:bg-blue-50"
+                    >
+                      <RefreshCw className="w-4 h-4 mr-1" />
+                      Regenerate
+                    </Button>
+                    <Button
+                      onClick={() => copyToClipboard(JSON.stringify(editableDeck, null, 2), 'Deck')}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <Copy className="w-4 h-4 mr-1" />
+                      Copy
+                    </Button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {editableDeck && editableDeck.map((slide, index) => (
