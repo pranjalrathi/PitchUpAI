@@ -27,6 +27,7 @@ mermaid.initialize({
 
 function App() {
   const [repoUrl, setRepoUrl] = useState('');
+  const [projectExplanation, setProjectExplanation] = useState('');
   const [loading, setLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState('');
   const [result, setResult] = useState(null);
@@ -58,7 +59,8 @@ function App() {
       setCurrentStep('Creating Diagrams...');
 
       const response = await axios.post(`${API}/generate`, {
-        repo_url: repoUrl
+        repo_url: repoUrl,
+        project_explanation: projectExplanation.trim() || null
       });
 
       setResult(response.data);
@@ -75,6 +77,7 @@ function App() {
 
   const handleReset = () => {
     setRepoUrl('');
+    setProjectExplanation('');
     setResult(null);
     setCurrentStep('');
   };
