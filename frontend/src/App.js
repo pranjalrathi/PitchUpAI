@@ -189,7 +189,7 @@ function App() {
   };
 
   const handleRegenerateScript = async () => {
-    try:
+    try {
       toast.info('Regenerating pitch script...');
       const response = await axios.post(`${API}/regenerate/script`, {
         ground_truth: result.ground_truth,
@@ -205,7 +205,7 @@ function App() {
   };
 
   const handleRegenerateArchitecture = async () => {
-    try:
+    try {
       toast.info('Regenerating architecture...');
       const response = await axios.post(`${API}/regenerate/architecture`, {
         ground_truth: result.ground_truth
