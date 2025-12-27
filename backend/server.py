@@ -552,6 +552,104 @@ Return ONLY the Mermaid code, starting with 'graph TD', nothing else."""
     state.architecture_diagram = architecture_clean.strip()
 
 
+async def generate_qa_preparation(state: PitchUpState, api_key: str):
+    """Step 6: Generate Q&A preparation based on pitch content"""
+    qa_chat = LlmChat(
+        api_key=api_key,
+        session_id=f"qa-{state.repo_data['repo_name']}",
+        system_message="You are a pitch coach. Prepare founders for investor Q&A sessions."
+    ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+    
+    # Prepare context
+    import json
+    ground_truth_json = json.dumps(state.ground_truth, indent=2)
+    
+    qa_prompt = f"""Based on this pitch, prepare the founder for investor Q&A.
+
+PRODUCT UNDERSTANDING:
+{ground_truth_json}
+
+BUSINESS STORY:
+{state.business_story}
+
+TRACTION:
+- {state.repo_data.get('stars', 0):,} GitHub stars
+- {state.repo_data.get('forks', 0):,} forks
+
+Generate Q&A preparation covering likely investor questions.
+
+Return as JSON with this structure:
+{{
+  "tough_questions": [
+    {{
+      "question": "Specific investor question",
+      "suggested_answer": "How to answer confidently",
+      "key_points": ["Point 1", "Point 2", "Point 3"]
+    }}
+  ],
+  "objections": [
+    {{
+      "objection": "Likely investor concern",
+      "response": "How to address it",
+      "evidence": "Supporting data or example"
+    }}
+  ],
+  "follow_up_topics": [
+    "Topic investors might want to explore deeper"
+  ]
+}}
+
+Include 5 tough questions, 3 objections, and 5 follow-up topics.
+Focus on:
+- Business model viability
+- Market size and competition
+- Technical moat
+- Go-to-market strategy
+- Team and execution risk
+- Unit economics
+
+Return ONLY the JSON, nothing else."""
+    
+    qa_message = UserMessage(text=qa_prompt)
+    qa_response = await qa_chat.send_message(qa_message)
+    
+    # Parse Q&A response
+    import json
+    try:
+        qa_clean = qa_response.strip()
+        if qa_clean.startswith('```json'):
+            qa_clean = qa_clean[7:]
+        if qa_clean.startswith('```'):
+            qa_clean = qa_clean[3:]
+        if qa_clean.endswith('```'):
+            qa_clean = qa_clean[:-3]
+        
+        state.quality_notes = state.quality_notes or {}
+        state.quality_notes['qa_preparation'] = json.loads(qa_clean.strip())
+        
+    except Exception as e:
+        logging.error(f"Failed to parse Q&A preparation: {e}")
+        # Fallback Q&A
+        state.quality_notes = state.quality_notes or {}
+        state.quality_notes['qa_preparation'] = {
+            "tough_questions": [
+                {
+                    "question": "What's your defensibility?",
+                    "suggested_answer": "Focus on community and ecosystem",
+                    "key_points": ["Network effects", "Switching costs", "Brand recognition"]
+                }
+            ],
+            "objections": [
+                {
+                    "objection": "This is open source, how do you monetize?",
+                    "response": "Enterprise support and managed services",
+                    "evidence": "RedHat model proven successful"
+                }
+            ],
+            "follow_up_topics": ["Revenue model", "Sales strategy", "Team composition"]
+        }
+
+
 async def add_quality_notes(state: PitchUpState):
     """Add quality assessment notes to the state"""
     state.quality_notes = {
