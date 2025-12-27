@@ -810,7 +810,22 @@ async def root():
 
 @api_router.post("/generate", response_model=dict)
 async def generate_pitch(request: GenerateRequest):
-    """Generate pitch deck, script, and architecture diagram using shared state"""
+    """
+    Generate pitch deck, script, and architecture diagram using shared state.
+    
+    SEQUENTIAL EXECUTION (each step waits for previous to complete):
+    1. Fetch GitHub Data (HTTP call)
+    2. Repo Understanding (AI) - analyzes repo as product
+    3. Business Framing (AI) - converts to business language
+    4. Pitch Deck (AI) - creates 10-slide deck
+    5. Pitch Script (AI) - writes 3-min pitch
+    6. Architecture (AI) - generates simple diagram
+    7. Q&A Prep (AI) - prepares for questions
+    8. Quality Review (AI) - checks for issues
+    9. Quality Notes (compute) - adds metrics
+    
+    Each step depends on previous steps' outputs.
+    """
     try:
         # Initialize shared state
         state = PitchUpState()
@@ -820,38 +835,63 @@ async def generate_pitch(request: GenerateRequest):
         if not api_key:
             raise HTTPException(status_code=500, detail="API key not configured")
         
-        # Step 1: Fetch and analyze GitHub repository
+        # ===== STEP 1: Fetch GitHub Data (HTTP call, not AI) =====
+        logging.info(f"Step 1/9: Fetching GitHub repository data for {request.repo_url}")
         success = await fetch_github_repo_info(request.repo_url, state)
         if not success or not state.repo_data:
             raise HTTPException(status_code=400, detail="Failed to fetch repository information")
+        logging.info(f"✓ Step 1 complete: Fetched {len(state.repo_data['readme'])} chars README")
         
         # Store user's project explanation if provided
         if request.project_explanation:
             state.project_explanation = request.project_explanation
         
-        # Step 2: Analyze Repo Understanding (AI)
+        # ===== STEP 2: Repo Understanding (AI) =====
+        # WAITS for Step 1 to complete
+        logging.info("Step 2/9: Running AI - Repo Understanding (analyzing as product, not code)")
         await analyze_repo_understanding(state, api_key)
+        logging.info(f"✓ Step 2 complete: Product = {state.ground_truth.get('product_name', 'Unknown')}")
         
-        # Step 3: Generate business story (reads from ground_truth)
+        # ===== STEP 3: Business Framing (AI) =====
+        # WAITS for Step 2 (needs ground_truth)
+        logging.info("Step 3/9: Running AI - Business Framing (user pain, solution failures, product impact)")
         await generate_business_story(state, api_key)
+        logging.info(f"✓ Step 3 complete: Generated {len(state.business_story)} char business story")
         
-        # Step 4: Generate pitch deck (reads from business_story)
+        # ===== STEP 4: Pitch Deck (AI) =====
+        # WAITS for Step 3 (needs business_story and ground_truth)
+        logging.info("Step 4/9: Running AI - Pitch Deck (10 slides with visual suggestions)")
         await generate_pitch_deck(state, api_key)
+        logging.info(f"✓ Step 4 complete: Generated {len(state.pitch_deck)} slides")
         
-        # Step 5: Generate pitch script (reads from business_story and deck)
+        # ===== STEP 5: Pitch Script (AI) =====
+        # WAITS for Step 4 (needs pitch_deck and business_story)
+        logging.info("Step 5/9: Running AI - Pitch Script (3-min structured script)")
         await generate_pitch_script(state, api_key)
+        logging.info(f"✓ Step 5 complete: Generated {len(state.pitch_script)} char script")
         
-        # Step 6: Generate architecture diagram (reads from ground_truth)
+        # ===== STEP 6: Architecture Diagram (AI) =====
+        # WAITS for Step 2 (needs ground_truth)
+        logging.info("Step 6/9: Running AI - Architecture Diagram (simple high-level)")
         await generate_architecture_diagram(state, api_key)
+        logging.info(f"✓ Step 6 complete: Generated {len(state.architecture_diagram)} char Mermaid diagram")
         
-        # Step 7: Generate Q&A preparation
+        # ===== STEP 7: Q&A Preparation (AI) =====
+        # WAITS for Steps 2, 3, 4 (needs ground_truth, business_story, pitch_deck)
+        logging.info("Step 7/9: Running AI - Q&A Preparation (questions, objections, timing)")
         await generate_qa_preparation(state, api_key)
+        logging.info("✓ Step 7 complete: Generated Q&A preparation")
         
-        # Step 8: Review pitch quality
+        # ===== STEP 8: Quality Review (AI) =====
+        # WAITS for Steps 4, 5 (needs pitch_deck and pitch_script)
+        logging.info("Step 8/9: Running AI - Quality Review (checking consistency, claims, alignment)")
         await review_pitch_quality(state, api_key)
+        logging.info("✓ Step 8 complete: Generated quality review")
         
-        # Step 9: Add quality notes
+        # ===== STEP 9: Quality Notes (computation, not AI) =====
+        logging.info("Step 9/9: Computing quality metrics")
         await add_quality_notes(state)
+        logging.info("✓ Step 9 complete: All steps finished successfully")
         
         # Return complete state
         return {
@@ -869,7 +909,7 @@ async def generate_pitch(request: GenerateRequest):
     except HTTPException:
         raise
     except Exception as e:
-        logging.error(f"Generation error: {e}")
+        logging.error(f"Generation error at step: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to generate pitch: {str(e)}")
 
 
