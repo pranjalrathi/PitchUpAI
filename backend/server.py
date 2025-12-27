@@ -132,7 +132,7 @@ async def fetch_github_repo_info(repo_url: str, state: PitchUpState):
             "pyproject_toml": pyproject_toml_content
         }
         
-        # Generate enhanced ground truth summary
+        # Generate enhanced ground truth summary (with limited data)
         structure_summary = f"\nFolder structure: {len(folder_structure)} files/folders"
         if folder_structure:
             # Show top-level items
@@ -154,7 +154,7 @@ Primary Language: {state.repo_data['language']}
 Topics: {', '.join(state.repo_data['topics'])}
 Stars: {state.repo_data['stars']} | Forks: {state.repo_data['forks']}{structure_summary}{dependency_info}
 
-README Summary: {state.repo_data['readme'][:500]}..."""
+README Summary (first 500 chars): {state.repo_data['readme'][:500]}..."""
         
         return True
     except Exception as e:
