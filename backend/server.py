@@ -308,6 +308,7 @@ async def generate_pitch(request: GenerateRequest):
             "status": "success",
             "repo_info": state.repo_data,
             "ground_truth": state.ground_truth,
+            "project_explanation": state.project_explanation,
             "business_story": state.business_story,
             "pitch_deck": state.pitch_deck,
             "pitch_script": state.pitch_script,
