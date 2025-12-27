@@ -305,7 +305,7 @@ Return the three-paragraph business story only, no labels or headers."""
 
 
 async def generate_pitch_deck(state: PitchUpState, api_key: str):
-    """Step 4: Generate 10-slide pitch deck using business story and ground truth"""
+    """Step 4: Generate 10-slide pitch deck with visual suggestions"""
     deck_chat = LlmChat(
         api_key=api_key,
         session_id=f"deck-{state.repo_data['repo_name']}",
@@ -344,17 +344,27 @@ Create EXACTLY 10 slides with this fixed structure:
 
 REQUIREMENTS for each slide:
 - headline: Compelling slide title (4-8 words)
-- content: Array of 3-5 bullet points
-- Each bullet: Clear, concise, impactful (10-15 words max)
+- content: Array of 3-5 bullet points (10-15 words max each)
+- visual_suggestion: Specific visual/design recommendation for the slide
 - Use business language, not technical jargon
 - Focus on value and impact
+
+Visual suggestions should be concrete and specific, such as:
+- "Large product logo centered with tagline, gradient background"
+- "Pain point icons with dollar amounts, before/after comparison"
+- "Product screenshot with key features highlighted"
+- "Flow diagram showing user journey"
+- "Bar chart comparing to competitors"
+- "Timeline with milestones and dates"
+- "World map showing customer locations"
 
 Return as JSON array with this exact structure:
 [
   {{
     "slide_number": 1,
     "headline": "Title Here",
-    "content": ["Point 1", "Point 2", "Point 3"]
+    "content": ["Point 1", "Point 2", "Point 3"],
+    "visual_suggestion": "Specific visual recommendation"
   }},
   ...
 ]
@@ -392,12 +402,14 @@ IMPORTANT: Return ONLY the JSON array, no additional text or markdown."""
             {
                 "slide_number": 1,
                 "headline": state.repo_data.get('repo_name', 'Product'),
-                "content": [state.ground_truth.get('one_line_summary', 'Innovative solution'), "GitHub repository analysis", f"{state.repo_data.get('stars', 0):,} stars"]
+                "content": [state.ground_truth.get('one_line_summary', 'Innovative solution'), "GitHub repository analysis", f"{state.repo_data.get('stars', 0):,} stars"],
+                "visual_suggestion": "Product logo centered with clean background"
             },
             {
                 "slide_number": 2,
                 "headline": "Problem",
-                "content": [state.ground_truth.get('core_problem', 'Technical challenge'), "Significant market pain point", "High cost of current solutions"]
+                "content": [state.ground_truth.get('core_problem', 'Technical challenge'), "Significant market pain point", "High cost of current solutions"],
+                "visual_suggestion": "Problem icons with cost indicators"
             }
         ]
 
