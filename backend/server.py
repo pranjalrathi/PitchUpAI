@@ -658,6 +658,116 @@ Return ONLY the JSON, nothing else."""
         }
 
 
+async def review_pitch_quality(state: PitchUpState, api_key: str):
+    """Step 7: Final AI review of pitch deck and script for quality"""
+    review_chat = LlmChat(
+        api_key=api_key,
+        session_id=f"review-{state.repo_data['repo_name']}",
+        system_message="You are a pitch deck reviewer. Identify issues without rewriting content."
+    ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+    
+    # Prepare content for review
+    import json
+    deck_content = json.dumps(state.pitch_deck, indent=2)
+    
+    review_prompt = f"""Review this pitch deck and script for quality issues.
+
+PITCH DECK:
+{deck_content}
+
+PITCH SCRIPT (first 500 chars):
+{state.pitch_script[:500]}...
+
+PRODUCT UNDERSTANDING:
+- Product: {state.ground_truth.get('product_name')}
+- Core Problem: {state.ground_truth.get('core_problem')}
+- Target User: {state.ground_truth.get('target_user')}
+
+Check for THREE types of issues:
+
+1. LOGICAL CONSISTENCY
+   - Does the solution actually address the stated problem?
+   - Are claims consistent across slides?
+   - Does the ask match the roadmap?
+   - Are use cases aligned with target users?
+
+2. OVERSTATED CLAIMS
+   - Unsubstantiated market size numbers
+   - Exaggerated competitive advantages
+   - Unrealistic projections
+   - Buzzwords without backing
+
+3. PROBLEM-SOLUTION MISMATCH
+   - Problem is vague but solution is specific
+   - Solution addresses different problem than stated
+   - Target user doesn't match problem description
+   - Features don't solve the pain points
+
+Return as JSON:
+{{
+  "logical_consistency": [
+    {{
+      "issue": "Specific inconsistency found",
+      "location": "Slide X or Script",
+      "severity": "high/medium/low",
+      "suggestion": "How to fix it"
+    }}
+  ],
+  "overstated_claims": [
+    {{
+      "claim": "Specific claim that's too strong",
+      "location": "Slide X",
+      "severity": "high/medium/low",
+      "suggestion": "More realistic alternative"
+    }}
+  ],
+  "problem_solution_mismatch": [
+    {{
+      "issue": "Specific mismatch",
+      "severity": "high/medium/low",
+      "suggestion": "How to align better"
+    }}
+  ],
+  "overall_assessment": "Brief 2-3 sentence summary",
+  "strengths": ["What works well"],
+  "priority_fixes": ["Most important issues to address first"]
+}}
+
+Be honest and specific. If something is good, say so. Focus on meaningful issues, not nitpicks.
+
+Return ONLY the JSON, nothing else."""
+    
+    review_message = UserMessage(text=review_prompt)
+    review_response = await review_chat.send_message(review_message)
+    
+    # Parse review response
+    import json
+    try:
+        review_clean = review_response.strip()
+        if review_clean.startswith('```json'):
+            review_clean = review_clean[7:]
+        if review_clean.startswith('```'):
+            review_clean = review_clean[3:]
+        if review_clean.endswith('```'):
+            review_clean = review_clean[:-3]
+        
+        state.quality_notes = state.quality_notes or {}
+        state.quality_notes['pitch_review'] = json.loads(review_clean.strip())
+        
+    except Exception as e:
+        logging.error(f"Failed to parse pitch review: {e}")
+        # Fallback review
+        state.quality_notes = state.quality_notes or {}
+        state.quality_notes['pitch_review'] = {
+            "logical_consistency": [],
+            "overstated_claims": [],
+            "problem_solution_mismatch": [],
+            "overall_assessment": "Review completed with parsing issues",
+            "strengths": ["Content generated successfully"],
+            "priority_fixes": []
+        }
+
+
 async def add_quality_notes(state: PitchUpState):
     """Add quality assessment notes to the state"""
     if not state.quality_notes:
