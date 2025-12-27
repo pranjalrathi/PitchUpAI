@@ -213,7 +213,7 @@ function App() {
                     <div
                       key={index}
                       data-testid={`slide-${index}`}
-                      className="aspect-video bg-white border border-slate-200 shadow-lg p-8 rounded-xl flex flex-col justify-between relative overflow-hidden group hover:border-slate-300 transition-all hover:-translate-y-1"
+                      className="aspect-video bg-white border border-slate-200 shadow-lg p-6 rounded-xl flex flex-col justify-between relative overflow-hidden group hover:border-slate-300 transition-all hover:-translate-y-1"
                     >
                       <div>
                         <div className="text-sm font-medium text-slate-500 uppercase tracking-wide mb-3">
@@ -222,7 +222,7 @@ function App() {
                         <h3 className="text-2xl md:text-3xl font-medium text-slate-900 mb-4">
                           {slide.headline || slide.title}
                         </h3>
-                        <ul className="space-y-2">
+                        <ul className="space-y-2 mb-4">
                           {slide.content.map((point, i) => (
                             <li key={i} className="text-base text-slate-600 leading-relaxed flex items-start">
                               <span className="mr-2 text-slate-400">•</span>
@@ -231,6 +231,13 @@ function App() {
                           ))}
                         </ul>
                       </div>
+                      {slide.visual_suggestion && (
+                        <div className="mt-auto pt-3 border-t border-slate-100">
+                          <p className="text-xs text-slate-500 italic">
+                            💡 Visual: {slide.visual_suggestion}
+                          </p>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
