@@ -6,7 +6,7 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List, Dict, Any
 import httpx
 from github import Github
 import asyncio
