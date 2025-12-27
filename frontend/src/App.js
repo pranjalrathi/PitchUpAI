@@ -316,13 +316,42 @@ function App() {
                   {result.repo_info.description || 'Your pitch is ready'}
                 </p>
               </div>
-              <Button
-                data-testid="new-pitch-button"
-                onClick={handleReset}
-                className="bg-white text-slate-900 border border-slate-200 hover:bg-slate-50 transition-all duration-200 px-6 py-3 rounded-md"
-              >
-                New Pitch
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  onClick={handleSave}
+                  variant="outline"
+                  className="border-slate-200 hover:bg-slate-50"
+                  data-testid="save-button"
+                >
+                  <Save className="w-4 h-4 mr-2" />
+                  Save
+                </Button>
+                <Button
+                  onClick={handleLoad}
+                  variant="outline"
+                  className="border-slate-200 hover:bg-slate-50"
+                  data-testid="load-button"
+                >
+                  <FolderOpen className="w-4 h-4 mr-2" />
+                  Load
+                </Button>
+                <Button
+                  onClick={handleExportMarkdown}
+                  variant="outline"
+                  className="border-slate-200 hover:bg-slate-50"
+                  data-testid="export-button"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Export
+                </Button>
+                <Button
+                  data-testid="new-pitch-button"
+                  onClick={handleReset}
+                  className="bg-white text-slate-900 border border-slate-200 hover:bg-slate-50 transition-all duration-200"
+                >
+                  New Pitch
+                </Button>
+              </div>
             </div>
 
             {/* Tabs */}
