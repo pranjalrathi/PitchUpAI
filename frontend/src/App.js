@@ -217,10 +217,10 @@ function App() {
                     >
                       <div>
                         <div className="text-sm font-medium text-slate-500 uppercase tracking-wide mb-3">
-                          Slide {index + 1}
+                          Slide {slide.slide_number || index + 1}
                         </div>
                         <h3 className="text-2xl md:text-3xl font-medium text-slate-900 mb-4">
-                          {slide.title}
+                          {slide.headline || slide.title}
                         </h3>
                         <ul className="space-y-2">
                           {slide.content.map((point, i) => (
