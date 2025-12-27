@@ -709,7 +709,10 @@ async def generate_pitch(request: GenerateRequest):
         # Step 6: Generate architecture diagram (reads from ground_truth)
         await generate_architecture_diagram(state, api_key)
         
-        # Step 7: Add quality notes
+        # Step 7: Generate Q&A preparation
+        await generate_qa_preparation(state, api_key)
+        
+        # Step 8: Add quality notes
         await add_quality_notes(state)
         
         # Return complete state
