@@ -246,21 +246,35 @@ Return ONLY the JSON object, nothing else."""
 
 
 async def generate_business_story(state: PitchUpState, api_key: str):
-    """Step 1: Generate business story from repo data"""
+    """Step 2: Generate business story from repo understanding"""
     story_chat = LlmChat(
         api_key=api_key,
         session_id=f"story-{state.repo_data['repo_name']}",
-        system_message="You are a business analyst. Analyze repositories and extract their business value proposition."
+        system_message="You are a business analyst. Create compelling business narratives from product analysis."
     ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+    
+    # Use structured ground_truth data
+    ground_truth_summary = f"""Product Analysis:
+- Product: {state.ground_truth.get('product_name', 'Unknown')}
+- Summary: {state.ground_truth.get('one_line_summary', '')}
+- Target User: {state.ground_truth.get('target_user', '')}
+- Core Problem: {state.ground_truth.get('core_problem', '')}
+- Key Features: {', '.join(state.ground_truth.get('key_features', []))}
+- Primary Use Case: {state.ground_truth.get('primary_use_case', '')}
+- Confidence: {state.ground_truth.get('confidence_level', 'medium')}"""
     
     # Include user's project explanation if provided
     user_context = ""
     if state.project_explanation:
         user_context = f"\n\nUser's Project Explanation: {state.project_explanation}"
     
-    story_prompt = f"""Based on this repository information, create a compelling business story.
+    story_prompt = f"""Based on this product analysis, create a compelling business story.
 
-{state.ground_truth}{user_context}
+{ground_truth_summary}{user_context}
+
+Repository Stats:
+- Stars: {state.repo_data.get('stars', 0)}
+- Language: {state.repo_data.get('language', 'Unknown')}
 
 Analyze:
 1. What problem does this solve?
