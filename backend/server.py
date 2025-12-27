@@ -458,19 +458,19 @@ async def generate_pitch(request: GenerateRequest):
         # Step 2: Analyze Repo Understanding (AI)
         await analyze_repo_understanding(state, api_key)
         
-        # Step 3: Generate business story
+        # Step 3: Generate business story (reads from ground_truth)
         await generate_business_story(state, api_key)
         
-        # Step 3: Generate pitch deck (reads from business_story)
+        # Step 4: Generate pitch deck (reads from business_story)
         await generate_pitch_deck(state, api_key)
         
-        # Step 4: Generate pitch script (reads from business_story and deck)
+        # Step 5: Generate pitch script (reads from business_story and deck)
         await generate_pitch_script(state, api_key)
         
-        # Step 5: Generate architecture diagram (reads from repo_data and ground_truth)
+        # Step 6: Generate architecture diagram (reads from ground_truth)
         await generate_architecture_diagram(state, api_key)
         
-        # Step 6: Add quality notes
+        # Step 7: Add quality notes
         await add_quality_notes(state)
         
         # Return complete state
