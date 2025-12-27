@@ -1037,9 +1037,16 @@ async def regenerate_deck(request: RegenerateRequest):
         state.repo_data = {"repo_name": request.ground_truth.get("product_name", "Product")}
         
         api_key = os.environ.get('EMERGENT_LLM_KEY', '')
-        await generate_pitch_deck(state, api_key)
+        
+        try:
+            await retry_on_error(generate_pitch_deck, state, api_key)
+        except Exception as e:
+            error_msg = create_friendly_error("Pitch Deck", e)
+            raise HTTPException(status_code=503, detail=error_msg)
         
         return {"status": "success", "pitch_deck": state.pitch_deck}
+    except HTTPException:
+        raise
     except Exception as e:
         logging.error(f"Deck regeneration error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -1055,9 +1062,16 @@ async def regenerate_script(request: RegenerateRequest):
         state.repo_data = {"repo_name": request.ground_truth.get("product_name", "Product"), "stars": 0, "forks": 0}
         
         api_key = os.environ.get('EMERGENT_LLM_KEY', '')
-        await generate_pitch_script(state, api_key)
+        
+        try:
+            await retry_on_error(generate_pitch_script, state, api_key)
+        except Exception as e:
+            error_msg = create_friendly_error("Pitch Script", e)
+            raise HTTPException(status_code=503, detail=error_msg)
         
         return {"status": "success", "pitch_script": state.pitch_script}
+    except HTTPException:
+        raise
     except Exception as e:
         logging.error(f"Script regeneration error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -1074,9 +1088,16 @@ async def regenerate_architecture(request: RegenerateRequest):
         }
         
         api_key = os.environ.get('EMERGENT_LLM_KEY', '')
-        await generate_architecture_diagram(state, api_key)
+        
+        try:
+            await retry_on_error(generate_architecture_diagram, state, api_key)
+        except Exception as e:
+            error_msg = create_friendly_error("Architecture Diagram", e)
+            raise HTTPException(status_code=503, detail=error_msg)
         
         return {"status": "success", "architecture_diagram": state.architecture_diagram}
+    except HTTPException:
+        raise
     except Exception as e:
         logging.error(f"Architecture regeneration error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
