@@ -284,6 +284,10 @@ async def generate_pitch(request: GenerateRequest):
         if not success or not state.repo_data:
             raise HTTPException(status_code=400, detail="Failed to fetch repository information")
         
+        # Store user's project explanation if provided
+        if request.project_explanation:
+            state.project_explanation = request.project_explanation
+        
         # Step 2: Generate business story
         await generate_business_story(state, api_key)
         
