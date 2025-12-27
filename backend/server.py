@@ -35,6 +35,7 @@ class PitchUpState(BaseModel):
     """Global shared state object for all AI generation steps"""
     repo_data: Optional[Dict[str, Any]] = None
     ground_truth: Optional[str] = None
+    project_explanation: Optional[str] = None  # User-provided explanation
     business_story: Optional[str] = None
     pitch_deck: Optional[List[Dict[str, Any]]] = None
     pitch_script: Optional[str] = None
@@ -44,6 +45,7 @@ class PitchUpState(BaseModel):
 # Models
 class GenerateRequest(BaseModel):
     repo_url: str
+    project_explanation: Optional[str] = None
 
 class GenerateResponse(BaseModel):
     status: str
