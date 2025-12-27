@@ -1,53 +1,267 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import { useState } from 'react';
+import '@/App.css';
+import axios from 'axios';
+import { Github, Sparkles, FileText, Network, Loader2 } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { toast } from 'sonner';
+import { Toaster } from '@/components/ui/sonner';
+import mermaid from 'mermaid';
+import { useEffect, useRef } from 'react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+// Initialize mermaid
+mermaid.initialize({
+  startOnLoad: true,
+  theme: 'neutral',
+  securityLevel: 'loose',
+  flowchart: {
+    useMaxWidth: true,
+    htmlLabels: true,
+    curve: 'basis'
+  }
+});
+
+function App() {
+  const [repoUrl, setRepoUrl] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [currentStep, setCurrentStep] = useState('');
+  const [result, setResult] = useState(null);
+
+  const handleGenerate = async () => {
+    if (!repoUrl.trim()) {
+      toast.error('Please enter a GitHub repository URL');
+      return;
+    }
+
+    if (!repoUrl.includes('github.com')) {
+      toast.error('Please enter a valid GitHub URL');
+      return;
+    }
+
+    setLoading(true);
+    setResult(null);
+
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      // Step 1: Analyzing
+      setCurrentStep('Analyzing Repository...');
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      // Step 2: Drafting
+      setCurrentStep('Generating Pitch Content...');
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      // Step 3: Finalizing
+      setCurrentStep('Creating Diagrams...');
+
+      const response = await axios.post(`${API}/generate`, {
+        repo_url: repoUrl
+      });
+
+      setResult(response.data);
+      toast.success('Pitch deck generated successfully!');
+      setCurrentStep('');
+    } catch (error) {
+      console.error('Generation error:', error);
+      toast.error(error.response?.data?.detail || 'Failed to generate pitch deck');
+      setCurrentStep('');
+    } finally {
+      setLoading(false);
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const handleReset = () => {
+    setRepoUrl('');
+    setResult(null);
+    setCurrentStep('');
+  };
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50">
+      <Toaster position="top-center" />
+      
+      {!result ? (
+        <div className="min-h-screen flex items-center justify-center px-4">
+          <div className="w-full max-w-4xl">
+            <div className="text-center mb-12" data-testid="landing-page">
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-slate-900 rounded-2xl mb-6 shadow-lg">
+                <Sparkles className="w-10 h-10 text-white" />
+              </div>
+              <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-4 bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-600">
+                PitchUpAI
+              </h1>
+              <p className="text-base md:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
+                Transform your GitHub repository into a compelling startup pitch deck, script, and architecture diagram
+              </p>
+            </div>
+
+            <div className="bg-white/50 backdrop-blur-sm rounded-xl border-2 border-slate-200 shadow-lg p-8" data-testid="input-section">
+              {loading ? (
+                <div className="text-center py-12" data-testid="loading-state">
+                  <Loader2 className="w-12 h-12 animate-spin mx-auto mb-4 text-slate-900" />
+                  <p className="text-xl font-medium text-slate-900 mb-2">{currentStep}</p>
+                  <p className="text-sm text-slate-500">This may take a minute...</p>
+                </div>
+              ) : (
+                <>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
+                    GitHub Repository URL
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="relative flex-1">
+                      <Github className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                      <Input
+                        data-testid="repo-url-input"
+                        type="text"
+                        value={repoUrl}
+                        onChange={(e) => setRepoUrl(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && handleGenerate()}
+                        placeholder="https://github.com/username/repository"
+                        className="w-full text-xl p-6 pl-12 rounded-xl border-2 border-slate-200 focus:border-slate-900 transition-all shadow-sm placeholder:text-slate-400 bg-white"
+                      />
+                    </div>
+                    <Button
+                      data-testid="generate-button"
+                      onClick={handleGenerate}
+                      disabled={loading}
+                      className="bg-slate-900 text-white hover:bg-slate-800 shadow-lg hover:shadow-xl transition-all duration-300 px-8 py-6 text-lg font-medium rounded-xl h-auto"
+                    >
+                      Generate Pitch
+                    </Button>
+                  </div>
+                  <p className="text-sm text-slate-500 mt-3">
+                    Enter any public GitHub repository to generate a complete pitch package
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="min-h-screen py-8 px-4" data-testid="results-page">
+          <div className="max-w-7xl mx-auto">
+            {/* Header */}
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h1 className="text-3xl md:text-5xl font-semibold tracking-tight text-slate-900 mb-2">
+                  {result.repo_info.repo_name}
+                </h1>
+                <p className="text-base md:text-lg text-slate-600">
+                  {result.repo_info.description || 'Your pitch is ready'}
+                </p>
+              </div>
+              <Button
+                data-testid="new-pitch-button"
+                onClick={handleReset}
+                className="bg-white text-slate-900 border border-slate-200 hover:bg-slate-50 transition-all duration-200 px-6 py-3 rounded-md"
+              >
+                New Pitch
+              </Button>
+            </div>
+
+            {/* Tabs */}
+            <Tabs defaultValue="deck" className="w-full" data-testid="results-tabs">
+              <TabsList className="grid w-full max-w-md grid-cols-3 mb-8 bg-slate-100 p-1 rounded-lg">
+                <TabsTrigger data-testid="deck-tab" value="deck" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                  <FileText className="w-4 h-4 mr-2" />
+                  Deck
+                </TabsTrigger>
+                <TabsTrigger data-testid="script-tab" value="script" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                  <FileText className="w-4 h-4 mr-2" />
+                  Script
+                </TabsTrigger>
+                <TabsTrigger data-testid="architecture-tab" value="architecture" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                  <Network className="w-4 h-4 mr-2" />
+                  Architecture
+                </TabsTrigger>
+              </TabsList>
+
+              {/* Deck View */}
+              <TabsContent value="deck" data-testid="deck-content">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {result.pitch_deck.map((slide, index) => (
+                    <div
+                      key={index}
+                      data-testid={`slide-${index}`}
+                      className="aspect-video bg-white border border-slate-200 shadow-lg p-8 rounded-xl flex flex-col justify-between relative overflow-hidden group hover:border-slate-300 transition-all hover:-translate-y-1"
+                    >
+                      <div>
+                        <div className="text-sm font-medium text-slate-500 uppercase tracking-wide mb-3">
+                          Slide {index + 1}
+                        </div>
+                        <h3 className="text-2xl md:text-3xl font-medium text-slate-900 mb-4">
+                          {slide.title}
+                        </h3>
+                        <ul className="space-y-2">
+                          {slide.content.map((point, i) => (
+                            <li key={i} className="text-base text-slate-600 leading-relaxed flex items-start">
+                              <span className="mr-2 text-slate-400">•</span>
+                              <span>{point}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </TabsContent>
+
+              {/* Script View */}
+              <TabsContent value="script" data-testid="script-content">
+                <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-8">
+                  <div className="prose prose-slate max-w-none">
+                    <div className="whitespace-pre-wrap text-base md:text-lg leading-relaxed text-slate-600">
+                      {result.pitch_script}
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+
+              {/* Architecture View */}
+              <TabsContent value="architecture" data-testid="architecture-content">
+                <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-8">
+                  <MermaidDiagram chart={result.architecture_diagram} />
+                </div>
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
+      )}
     </div>
   );
-};
+}
 
-function App() {
+// Mermaid Diagram Component
+function MermaidDiagram({ chart }) {
+  const elementRef = useRef(null);
+  const [svg, setSvg] = useState('');
+
+  useEffect(() => {
+    const renderDiagram = async () => {
+      if (chart && elementRef.current) {
+        try {
+          const { svg } = await mermaid.render('mermaid-diagram', chart);
+          setSvg(svg);
+        } catch (error) {
+          console.error('Mermaid render error:', error);
+          setSvg('<div>Error rendering diagram</div>');
+        }
+      }
+    };
+    
+    renderDiagram();
+  }, [chart]);
+
   return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </div>
+    <div 
+      ref={elementRef} 
+      className="mermaid-container min-h-[600px] flex items-center justify-center"
+      data-testid="mermaid-diagram"
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
   );
 }
 

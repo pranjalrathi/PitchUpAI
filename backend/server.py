@@ -1,23 +1,28 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
-import uuid
-from datetime import datetime, timezone
-
+from pydantic import BaseModel
+from typing import Optional
+import httpx
+from github import Github
+import asyncio
+from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 # MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+mongo_url = os.environ.get('MONGO_URL', '')
+if mongo_url:
+    client = AsyncIOMotorClient(mongo_url)
+    db = client[os.environ.get('DB_NAME', 'test_database')]
+else:
+    client = None
+    db = None
 
 # Create the main app without a prefix
 app = FastAPI()
@@ -25,46 +30,197 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Models
+class GenerateRequest(BaseModel):
+    repo_url: str
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+class GenerateResponse(BaseModel):
+    status: str
+    step: str
+    message: str
+    data: Optional[dict] = None
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+# Helper function to fetch GitHub repo info
+async def fetch_github_repo_info(repo_url: str):
+    """Fetch basic info about the GitHub repository"""
+    try:
+        # Parse repo URL to get owner and repo name
+        parts = repo_url.rstrip('/').split('/')
+        owner = parts[-2]
+        repo_name = parts[-1]
+        
+        # Fetch README and file structure
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            readme_url = f"https://api.github.com/repos/{owner}/{repo_name}/readme"
+            response = await client.get(readme_url, headers={"Accept": "application/vnd.github.v3.raw"})
+            readme_content = response.text if response.status_code == 200 else "No README found"
+            
+            # Get repo info
+            repo_url_api = f"https://api.github.com/repos/{owner}/{repo_name}"
+            repo_response = await client.get(repo_url_api)
+            repo_info = repo_response.json() if repo_response.status_code == 200 else {}
+        
+        return {
+            "owner": owner,
+            "repo_name": repo_name,
+            "readme": readme_content[:3000],  # Limit README length
+            "description": repo_info.get("description", ""),
+            "language": repo_info.get("language", ""),
+            "topics": repo_info.get("topics", []),
+            "stars": repo_info.get("stargazers_count", 0)
+        }
+    except Exception as e:
+        logging.error(f"Error fetching repo info: {e}")
+        return None
 
-# Add your routes to the router instead of directly to app
+# API Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "PitchUpAI API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+@api_router.post("/generate", response_model=dict)
+async def generate_pitch(request: GenerateRequest):
+    """Generate pitch deck, script, and architecture diagram"""
+    try:
+        # Step 1: Analyze GitHub Repository
+        repo_info = await fetch_github_repo_info(request.repo_url)
+        if not repo_info:
+            raise HTTPException(status_code=400, detail="Failed to fetch repository information")
+        
+        # Initialize Claude Sonnet 4.5
+        api_key = os.environ.get('EMERGENT_LLM_KEY', '')
+        if not api_key:
+            raise HTTPException(status_code=500, detail="API key not configured")
+        
+        # Step 2: Generate Pitch Deck
+        deck_chat = LlmChat(
+            api_key=api_key,
+            session_id=f"deck-{repo_info['repo_name']}",
+            system_message="You are a startup pitch expert. Generate compelling pitch deck content."
+        ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+        
+        deck_prompt = f"""Based on this GitHub repository, create a 8-slide startup pitch deck.
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+Repository: {repo_info['repo_name']}
+Description: {repo_info['description']}
+Language: {repo_info['language']}
+Topics: {', '.join(repo_info['topics'])}
+README excerpt: {repo_info['readme'][:1000]}
+
+Create exactly 8 slides with the following structure:
+1. Problem
+2. Solution
+3. Product
+4. Market
+5. Business Model
+6. Traction
+7. Competition
+8. Ask
+
+For each slide, provide:
+- title: (short title)
+- content: (2-3 bullet points, concise)
+
+Return as JSON array with this structure:
+[
+  {{"title": "Problem", "content": ["Point 1", "Point 2", "Point 3"]}},
+  ...
+]
+
+Only return the JSON array, nothing else."""
+        
+        deck_message = UserMessage(text=deck_prompt)
+        deck_response = await deck_chat.send_message(deck_message)
+        
+        # Parse deck response
+        import json
+        try:
+            deck_response_clean = deck_response.strip()
+            if deck_response_clean.startswith('```json'):
+                deck_response_clean = deck_response_clean[7:]
+            if deck_response_clean.startswith('```'):
+                deck_response_clean = deck_response_clean[3:]
+            if deck_response_clean.endswith('```'):
+                deck_response_clean = deck_response_clean[:-3]
+            pitch_deck = json.loads(deck_response_clean.strip())
+        except:
+            pitch_deck = [
+                {"title": "Pitch Deck", "content": ["Generated content available", "See full response", deck_response[:100]]}
+            ]
+        
+        # Step 3: Generate Pitch Script
+        script_chat = LlmChat(
+            api_key=api_key,
+            session_id=f"script-{repo_info['repo_name']}",
+            system_message="You are a pitch coach. Create compelling 3-minute pitch scripts."
+        ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+        
+        script_prompt = f"""Create a compelling 3-minute pitch script for this startup based on the repository.
+
+Repository: {repo_info['repo_name']}
+Description: {repo_info['description']}
+README excerpt: {repo_info['readme'][:800]}
+
+The script should:
+- Be exactly 3 minutes when spoken (approximately 450 words)
+- Have a strong hook in the first 15 seconds
+- Cover: Problem, Solution, Market, Traction, Team, Ask
+- End with a clear call to action
+- Be conversational and engaging
+
+Provide only the script text, no additional formatting or labels."""
+        
+        script_message = UserMessage(text=script_prompt)
+        pitch_script = await script_chat.send_message(script_message)
+        
+        # Step 4: Generate Architecture Diagram (Mermaid)
+        arch_chat = LlmChat(
+            api_key=api_key,
+            session_id=f"arch-{repo_info['repo_name']}",
+            system_message="You are a system architect. Create clear Mermaid diagrams."
+        ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+        
+        arch_prompt = f"""Based on this repository, create a system architecture diagram in Mermaid syntax.
+
+Repository: {repo_info['repo_name']}
+Description: {repo_info['description']}
+Language: {repo_info['language']}
+README excerpt: {repo_info['readme'][:800]}
+
+Create a flowchart showing:
+- Main components/services
+- Data flow
+- External integrations
+- User interactions
+
+Use Mermaid flowchart syntax (graph TD). Make it clear and professional.
+Return ONLY the Mermaid code, starting with 'graph TD' or 'graph LR', nothing else."""
+        
+        arch_message = UserMessage(text=arch_prompt)
+        architecture_diagram = await arch_chat.send_message(arch_message)
+        
+        # Clean up mermaid code
+        architecture_clean = architecture_diagram.strip()
+        if architecture_clean.startswith('```mermaid'):
+            architecture_clean = architecture_clean[10:]
+        if architecture_clean.startswith('```'):
+            architecture_clean = architecture_clean[3:]
+        if architecture_clean.endswith('```'):
+            architecture_clean = architecture_clean[:-3]
+        
+        return {
+            "status": "success",
+            "repo_info": repo_info,
+            "pitch_deck": pitch_deck,
+            "pitch_script": pitch_script.strip(),
+            "architecture_diagram": architecture_clean.strip()
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Generation error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate pitch: {str(e)}")
 
 # Include the router in the main app
 app.include_router(api_router)
@@ -86,4 +242,5 @@ logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
-    client.close()
+    if client:
+        client.close()
