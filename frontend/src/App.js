@@ -318,10 +318,29 @@ function App() {
                 </div>
               </TabsContent>
 
-              {/* Architecture View */}
+              {/* Architecture View - Editable */}
               <TabsContent value="architecture" data-testid="architecture-content">
-                <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-8">
-                  <MermaidDiagram chart={result.architecture_diagram} />
+                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <p className="text-sm text-blue-800">
+                    ✏️ <strong>Editable:</strong> Edit the Mermaid diagram code. The diagram will update automatically.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Code Editor */}
+                  <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-6">
+                    <h3 className="text-lg font-semibold text-slate-900 mb-3">Mermaid Code</h3>
+                    <textarea
+                      value={editableArchitecture}
+                      onChange={(e) => setEditableArchitecture(e.target.value)}
+                      className="w-full h-96 font-mono text-sm text-slate-700 border-2 border-slate-200 rounded-lg p-4 focus:border-blue-500 focus:outline-none resize-vertical"
+                      placeholder="graph TD..."
+                    />
+                  </div>
+                  {/* Diagram Preview */}
+                  <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-6">
+                    <h3 className="text-lg font-semibold text-slate-900 mb-3">Diagram Preview</h3>
+                    <MermaidDiagram chart={editableArchitecture} />
+                  </div>
                 </div>
               </TabsContent>
 
