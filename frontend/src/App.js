@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import '@/App.css';
 import axios from 'axios';
-import { Github, Sparkles, FileText, Network, Loader2 } from 'lucide-react';
+import { Github, Sparkles, FileText, Network, Loader2, Download, Save, FolderOpen, Copy, RefreshCw } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
