@@ -55,43 +55,105 @@ class GenerateResponse(BaseModel):
 
 # Helper function to fetch GitHub repo info
 async def fetch_github_repo_info(repo_url: str, state: PitchUpState):
-    """Fetch basic info about the GitHub repository and store in state"""
+    """Fetch repository data: README, folder structure, and dependency files"""
     try:
         # Parse repo URL to get owner and repo name
         parts = repo_url.rstrip('/').split('/')
         owner = parts[-2]
         repo_name = parts[-1]
         
-        # Fetch README and file structure
         async with httpx.AsyncClient(timeout=30.0) as client:
-            readme_url = f"https://api.github.com/repos/{owner}/{repo_name}/readme"
-            response = await client.get(readme_url, headers={"Accept": "application/vnd.github.v3.raw"})
-            readme_content = response.text if response.status_code == 200 else "No README found"
-            
-            # Get repo info
+            # 1. Get basic repository info
             repo_url_api = f"https://api.github.com/repos/{owner}/{repo_name}"
             repo_response = await client.get(repo_url_api)
             repo_info = repo_response.json() if repo_response.status_code == 200 else {}
+            
+            # 2. Fetch README.md (limit to 5000 chars)
+            readme_url = f"https://api.github.com/repos/{owner}/{repo_name}/readme"
+            readme_response = await client.get(readme_url, headers={"Accept": "application/vnd.github.v3.raw"})
+            readme_content = readme_response.text[:5000] if readme_response.status_code == 200 else "No README found"
+            
+            # 3. Fetch folder structure (tree)
+            default_branch = repo_info.get("default_branch", "main")
+            tree_url = f"https://api.github.com/repos/{owner}/{repo_name}/git/trees/{default_branch}?recursive=1"
+            tree_response = await client.get(tree_url)
+            folder_structure = []
+            
+            if tree_response.status_code == 200:
+                tree_data = tree_response.json()
+                # Limit to first 100 items to avoid overwhelming data
+                for item in tree_data.get("tree", [])[:100]:
+                    if item["type"] in ["blob", "tree"]:
+                        folder_structure.append({
+                            "path": item["path"],
+                            "type": item["type"]  # blob = file, tree = directory
+                        })
+            
+            # 4. Try to fetch package.json (Node.js projects)
+            package_json_content = None
+            package_json_url = f"https://api.github.com/repos/{owner}/{repo_name}/contents/package.json"
+            package_response = await client.get(package_json_url, headers={"Accept": "application/vnd.github.v3.raw"})
+            if package_response.status_code == 200:
+                # Limit to 3000 chars
+                package_json_content = package_response.text[:3000]
+            
+            # 5. Try to fetch requirements.txt (Python projects)
+            requirements_txt_content = None
+            requirements_url = f"https://api.github.com/repos/{owner}/{repo_name}/contents/requirements.txt"
+            requirements_response = await client.get(requirements_url, headers={"Accept": "application/vnd.github.v3.raw"})
+            if requirements_response.status_code == 200:
+                # Limit to 2000 chars
+                requirements_txt_content = requirements_response.text[:2000]
+            
+            # 6. Try to fetch pyproject.toml (modern Python projects)
+            pyproject_toml_content = None
+            pyproject_url = f"https://api.github.com/repos/{owner}/{repo_name}/contents/pyproject.toml"
+            pyproject_response = await client.get(pyproject_url, headers={"Accept": "application/vnd.github.v3.raw"})
+            if pyproject_response.status_code == 200:
+                # Limit to 2000 chars
+                pyproject_toml_content = pyproject_response.text[:2000]
         
-        # Store in state
+        # Store comprehensive data in state
         state.repo_data = {
             "owner": owner,
             "repo_name": repo_name,
-            "readme": readme_content[:3000],  # Limit README length
             "description": repo_info.get("description", ""),
             "language": repo_info.get("language", ""),
             "topics": repo_info.get("topics", []),
             "stars": repo_info.get("stargazers_count", 0),
-            "url": repo_url
+            "forks": repo_info.get("forks_count", 0),
+            "open_issues": repo_info.get("open_issues_count", 0),
+            "url": repo_url,
+            "default_branch": default_branch,
+            "readme": readme_content,
+            "folder_structure": folder_structure,
+            "package_json": package_json_content,
+            "requirements_txt": requirements_txt_content,
+            "pyproject_toml": pyproject_toml_content
         }
         
-        # Generate ground truth summary
+        # Generate enhanced ground truth summary
+        structure_summary = f"\nFolder structure: {len(folder_structure)} files/folders"
+        if folder_structure:
+            # Show top-level items
+            top_level = [item["path"] for item in folder_structure if "/" not in item["path"]][:10]
+            structure_summary += f"\nTop-level items: {', '.join(top_level)}"
+        
+        dependency_info = ""
+        if package_json_content:
+            dependency_info += "\nDependency file: package.json found (Node.js project)"
+        if requirements_txt_content:
+            dependency_info += "\nDependency file: requirements.txt found (Python project)"
+        if pyproject_toml_content:
+            dependency_info += "\nDependency file: pyproject.toml found (Python project)"
+        
         state.ground_truth = f"""Repository: {state.repo_data['repo_name']}
 Owner: {state.repo_data['owner']}
 Description: {state.repo_data['description']}
 Primary Language: {state.repo_data['language']}
 Topics: {', '.join(state.repo_data['topics'])}
-Stars: {state.repo_data['stars']}
+Stars: {state.repo_data['stars']} | Forks: {state.repo_data['forks']}{structure_summary}{dependency_info}
+
 README Summary: {state.repo_data['readme'][:500]}..."""
         
         return True
