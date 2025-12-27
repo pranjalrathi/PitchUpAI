@@ -1,3 +1,19 @@
+"""
+PitchUpAI Backend Server
+
+DATA SIZE LIMITS (to prevent sending large files to AI):
+- README.md: 3,000 characters max
+- package.json: 2,000 characters max  
+- requirements.txt: 1,500 characters max
+- pyproject.toml: 1,500 characters max
+- Folder structure: First 100 items only
+- README sent to AI: 1,500 characters max
+- Pitch deck for review: First 5 slides only
+- Pitch script for review: First 800 characters only
+
+These limits ensure fast AI processing and avoid token limit issues.
+"""
+
 from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
