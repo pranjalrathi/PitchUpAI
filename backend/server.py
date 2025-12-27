@@ -584,14 +584,16 @@ Return as JSON with this structure:
     {{
       "question": "Specific investor question",
       "suggested_answer": "How to answer confidently",
-      "key_points": ["Point 1", "Point 2", "Point 3"]
+      "key_points": ["Point 1", "Point 2", "Point 3"],
+      "estimated_time": "30-60 seconds"
     }}
   ],
   "objections": [
     {{
       "objection": "Likely investor concern",
       "response": "How to address it",
-      "evidence": "Supporting data or example"
+      "evidence": "Supporting data or example",
+      "estimated_time": "45-90 seconds"
     }}
   ],
   "follow_up_topics": [
@@ -600,6 +602,12 @@ Return as JSON with this structure:
 }}
 
 Include 5 tough questions, 3 objections, and 5 follow-up topics.
+
+For timing estimates:
+- Simple factual questions: 30-45 seconds
+- Complex strategic questions: 60-90 seconds
+- Objections needing evidence: 60-120 seconds
+
 Focus on:
 - Business model viability
 - Market size and competition
