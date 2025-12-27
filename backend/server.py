@@ -30,6 +30,17 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# ===== PITCHUP SHARED STATE MODEL =====
+class PitchUpState(BaseModel):
+    """Global shared state object for all AI generation steps"""
+    repo_data: Optional[Dict[str, Any]] = None
+    ground_truth: Optional[str] = None
+    business_story: Optional[str] = None
+    pitch_deck: Optional[List[Dict[str, Any]]] = None
+    pitch_script: Optional[str] = None
+    architecture_diagram: Optional[str] = None
+    quality_notes: Optional[Dict[str, Any]] = None
+
 # Models
 class GenerateRequest(BaseModel):
     repo_url: str
