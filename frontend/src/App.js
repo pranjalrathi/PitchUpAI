@@ -344,17 +344,21 @@ function App() {
                 </div>
               </TabsContent>
 
-              {/* Q&A Preparation View */}
-              <TabsContent value="qa" data-testid="qa-content">
+              {/* Notes View - Q&A Prep + Review */}
+              <TabsContent value="notes" data-testid="notes-content">
                 <div className="space-y-6">
+                  
+                  {/* Q&A Preparation Section */}
                   {result.quality_notes?.qa_preparation && (
-                    <>
+                    <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-6">
+                      <h2 className="text-3xl font-semibold text-slate-900 mb-6">Q&A Preparation</h2>
+                      
                       {/* Tough Questions */}
-                      <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-6">
-                        <h3 className="text-2xl font-semibold text-slate-900 mb-4">Tough Questions</h3>
+                      <div className="mb-8">
+                        <h3 className="text-xl font-semibold text-slate-900 mb-4">Tough Questions</h3>
                         <div className="space-y-4">
                           {result.quality_notes.qa_preparation.tough_questions?.map((qa, index) => (
-                            <div key={index} className="border-l-4 border-blue-500 pl-4 py-2">
+                            <div key={index} className="border-l-4 border-blue-500 pl-4 py-2 bg-blue-50/50">
                               <div className="flex justify-between items-start mb-2">
                                 <p className="font-medium text-slate-900 flex-1">Q: {qa.question}</p>
                                 {qa.estimated_time && (
@@ -375,11 +379,11 @@ function App() {
                       </div>
 
                       {/* Objections */}
-                      <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-6">
-                        <h3 className="text-2xl font-semibold text-slate-900 mb-4">Investor Objections</h3>
+                      <div className="mb-8">
+                        <h3 className="text-xl font-semibold text-slate-900 mb-4">Investor Objections</h3>
                         <div className="space-y-4">
                           {result.quality_notes.qa_preparation.objections?.map((obj, index) => (
-                            <div key={index} className="border-l-4 border-orange-500 pl-4 py-2">
+                            <div key={index} className="border-l-4 border-orange-500 pl-4 py-2 bg-orange-50/50">
                               <div className="flex justify-between items-start mb-2">
                                 <p className="font-medium text-slate-900 flex-1">Objection: {obj.objection}</p>
                                 {obj.estimated_time && (
@@ -396,38 +400,36 @@ function App() {
                       </div>
 
                       {/* Follow-up Topics */}
-                      <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-6">
-                        <h3 className="text-2xl font-semibold text-slate-900 mb-4">Follow-up Topics</h3>
+                      <div>
+                        <h3 className="text-xl font-semibold text-slate-900 mb-4">Follow-up Topics</h3>
                         <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           {result.quality_notes.qa_preparation.follow_up_topics?.map((topic, index) => (
-                            <li key={index} className="flex items-start">
+                            <li key={index} className="flex items-start bg-slate-50 p-3 rounded">
                               <span className="text-slate-400 mr-2">→</span>
                               <span className="text-slate-700">{topic}</span>
                             </li>
                           ))}
                         </ul>
                       </div>
-                    </>
+                    </div>
                   )}
-                </div>
-              </TabsContent>
 
-              {/* Pitch Review View */}
-              <TabsContent value="review" data-testid="review-content">
-                <div className="space-y-6">
+                  {/* Pitch Review Section */}
                   {result.quality_notes?.pitch_review && (
-                    <>
+                    <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-6">
+                      <h2 className="text-3xl font-semibold text-slate-900 mb-6">Pitch Quality Review</h2>
+                      
                       {/* Overall Assessment */}
-                      <div className="bg-gradient-to-r from-blue-50 to-purple-50 border border-slate-200 shadow-sm rounded-xl p-6">
-                        <h3 className="text-2xl font-semibold text-slate-900 mb-3">Overall Assessment</h3>
+                      <div className="bg-gradient-to-r from-blue-50 to-purple-50 border border-slate-200 rounded-lg p-6 mb-6">
+                        <h3 className="text-xl font-semibold text-slate-900 mb-3">Overall Assessment</h3>
                         <p className="text-slate-700 text-lg leading-relaxed">
                           {result.quality_notes.pitch_review.overall_assessment}
                         </p>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                         {/* Strengths */}
-                        <div className="bg-green-50 border border-green-200 shadow-sm rounded-xl p-6">
+                        <div className="bg-green-50 border border-green-200 rounded-lg p-6">
                           <h4 className="text-lg font-semibold text-green-900 mb-3">✓ Strengths</h4>
                           <ul className="space-y-2">
                             {result.quality_notes.pitch_review.strengths?.map((strength, index) => (
@@ -440,7 +442,7 @@ function App() {
                         </div>
 
                         {/* Priority Fixes */}
-                        <div className="bg-amber-50 border border-amber-200 shadow-sm rounded-xl p-6">
+                        <div className="bg-amber-50 border border-amber-200 rounded-lg p-6">
                           <h4 className="text-lg font-semibold text-amber-900 mb-3">⚠ Priority Fixes</h4>
                           <ul className="space-y-2">
                             {result.quality_notes.pitch_review.priority_fixes?.map((fix, index) => (
@@ -453,83 +455,40 @@ function App() {
                         </div>
                       </div>
 
-                      {/* Logical Consistency Issues */}
-                      {result.quality_notes.pitch_review.logical_consistency?.length > 0 && (
-                        <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-6">
-                          <h3 className="text-xl font-semibold text-slate-900 mb-4">Logical Consistency</h3>
-                          <div className="space-y-3">
-                            {result.quality_notes.pitch_review.logical_consistency.map((issue, index) => (
-                              <div key={index} className={`border-l-4 pl-4 py-2 ${
-                                issue.severity === 'high' ? 'border-red-500' :
-                                issue.severity === 'medium' ? 'border-yellow-500' : 'border-gray-400'
-                              }`}>
-                                <div className="flex justify-between items-start">
+                      {/* Detailed Issues */}
+                      {(result.quality_notes.pitch_review.logical_consistency?.length > 0 ||
+                        result.quality_notes.pitch_review.overstated_claims?.length > 0 ||
+                        result.quality_notes.pitch_review.problem_solution_mismatch?.length > 0) && (
+                        <div className="space-y-4">
+                          <h3 className="text-xl font-semibold text-slate-900">Detailed Issues</h3>
+                          
+                          {/* All issues combined */}
+                          {[...result.quality_notes.pitch_review.logical_consistency || [],
+                            ...result.quality_notes.pitch_review.overstated_claims?.map(c => ({...c, issue: c.claim, category: 'Overstated Claim'})) || [],
+                            ...result.quality_notes.pitch_review.problem_solution_mismatch?.map(m => ({...m, category: 'Problem-Solution Mismatch'})) || []
+                          ].map((issue, index) => (
+                            <div key={index} className={`border-l-4 pl-4 py-3 rounded-r ${
+                              issue.severity === 'high' ? 'border-red-500 bg-red-50' :
+                              issue.severity === 'medium' ? 'border-yellow-500 bg-yellow-50' : 'border-gray-400 bg-gray-50'
+                            }`}>
+                              <div className="flex justify-between items-start mb-2">
+                                <div className="flex-1">
                                   <p className="font-medium text-slate-900">{issue.issue}</p>
-                                  <span className={`text-xs px-2 py-1 rounded ${
-                                    issue.severity === 'high' ? 'bg-red-100 text-red-700' :
-                                    issue.severity === 'medium' ? 'bg-yellow-100 text-yellow-700' :
-                                    'bg-gray-100 text-gray-700'
-                                  }`}>{issue.severity}</span>
+                                  {issue.location && <p className="text-sm text-slate-600 mt-1">📍 {issue.location}</p>}
+                                  {issue.category && <p className="text-xs text-slate-500 mt-1">{issue.category}</p>}
                                 </div>
-                                <p className="text-sm text-slate-600 mt-1">Location: {issue.location}</p>
-                                <p className="text-sm text-slate-700 mt-2">💡 {issue.suggestion}</p>
+                                <span className={`text-xs px-2 py-1 rounded ${
+                                  issue.severity === 'high' ? 'bg-red-100 text-red-700' :
+                                  issue.severity === 'medium' ? 'bg-yellow-100 text-yellow-700' :
+                                  'bg-gray-100 text-gray-700'
+                                }`}>{issue.severity}</span>
                               </div>
-                            ))}
-                          </div>
+                              <p className="text-sm text-slate-700 mt-2">💡 <strong>Suggestion:</strong> {issue.suggestion}</p>
+                            </div>
+                          ))}
                         </div>
                       )}
-
-                      {/* Overstated Claims */}
-                      {result.quality_notes.pitch_review.overstated_claims?.length > 0 && (
-                        <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-6">
-                          <h3 className="text-xl font-semibold text-slate-900 mb-4">Overstated Claims</h3>
-                          <div className="space-y-3">
-                            {result.quality_notes.pitch_review.overstated_claims.map((claim, index) => (
-                              <div key={index} className={`border-l-4 pl-4 py-2 ${
-                                claim.severity === 'high' ? 'border-red-500' :
-                                claim.severity === 'medium' ? 'border-yellow-500' : 'border-gray-400'
-                              }`}>
-                                <div className="flex justify-between items-start">
-                                  <p className="font-medium text-slate-900">{claim.claim}</p>
-                                  <span className={`text-xs px-2 py-1 rounded ${
-                                    claim.severity === 'high' ? 'bg-red-100 text-red-700' :
-                                    claim.severity === 'medium' ? 'bg-yellow-100 text-yellow-700' :
-                                    'bg-gray-100 text-gray-700'
-                                  }`}>{claim.severity}</span>
-                                </div>
-                                <p className="text-sm text-slate-600 mt-1">Location: {claim.location}</p>
-                                <p className="text-sm text-slate-700 mt-2">💡 {claim.suggestion}</p>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Problem-Solution Mismatch */}
-                      {result.quality_notes.pitch_review.problem_solution_mismatch?.length > 0 && (
-                        <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-6">
-                          <h3 className="text-xl font-semibold text-slate-900 mb-4">Problem-Solution Alignment</h3>
-                          <div className="space-y-3">
-                            {result.quality_notes.pitch_review.problem_solution_mismatch.map((mismatch, index) => (
-                              <div key={index} className={`border-l-4 pl-4 py-2 ${
-                                mismatch.severity === 'high' ? 'border-red-500' :
-                                mismatch.severity === 'medium' ? 'border-yellow-500' : 'border-gray-400'
-                              }`}>
-                                <div className="flex justify-between items-start">
-                                  <p className="font-medium text-slate-900">{mismatch.issue}</p>
-                                  <span className={`text-xs px-2 py-1 rounded ${
-                                    mismatch.severity === 'high' ? 'bg-red-100 text-red-700' :
-                                    mismatch.severity === 'medium' ? 'bg-yellow-100 text-yellow-700' :
-                                    'bg-gray-100 text-gray-700'
-                                  }`}>{mismatch.severity}</span>
-                                </div>
-                                <p className="text-sm text-slate-700 mt-2">💡 {mismatch.suggestion}</p>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </>
+                    </div>
                   )}
                 </div>
               </TabsContent>
