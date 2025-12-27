@@ -494,10 +494,31 @@ function App() {
 
               {/* Architecture View - Editable */}
               <TabsContent value="architecture" data-testid="architecture-content">
-                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                  <p className="text-sm text-blue-800">
-                    ✏️ <strong>Editable:</strong> Edit the Mermaid diagram code. The diagram will update automatically.
-                  </p>
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg flex-1 mr-4">
+                    <p className="text-sm text-blue-800">
+                      ✏️ <strong>Editable:</strong> Edit the Mermaid diagram code. The diagram will update automatically.
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={handleRegenerateArchitecture}
+                      variant="outline"
+                      size="sm"
+                      className="border-blue-500 text-blue-700 hover:bg-blue-50"
+                    >
+                      <RefreshCw className="w-4 h-4 mr-1" />
+                      Regenerate
+                    </Button>
+                    <Button
+                      onClick={() => copyToClipboard(editableArchitecture, 'Architecture')}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <Copy className="w-4 h-4 mr-1" />
+                      Copy
+                    </Button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {/* Code Editor */}
