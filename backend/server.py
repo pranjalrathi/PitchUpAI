@@ -162,6 +162,89 @@ README Summary: {state.repo_data['readme'][:500]}..."""
         return False
 
 # AI Generation Functions
+async def analyze_repo_understanding(state: PitchUpState, api_key: str):
+    """Step 1: Repo Understanding - Analyze repository as a product"""
+    understanding_chat = LlmChat(
+        api_key=api_key,
+        session_id=f"understanding-{state.repo_data['repo_name']}",
+        system_message="You are a startup analyst. Analyze repositories as products, not code."
+    ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+    
+    # Prepare repository context
+    repo_context = f"""Repository: {state.repo_data['repo_name']}
+Owner: {state.repo_data['owner']}
+Description: {state.repo_data['description']}
+Language: {state.repo_data['language']}
+Stars: {state.repo_data['stars']} | Forks: {state.repo_data['forks']}
+
+README (first 2000 chars):
+{state.repo_data['readme'][:2000]}
+
+Folder Structure (top items):
+{', '.join([item['path'] for item in state.repo_data['folder_structure'][:20] if '/' not in item['path']])}
+"""
+    
+    if state.repo_data.get('package_json'):
+        repo_context += f"\n\nHas package.json (Node.js project)"
+    if state.repo_data.get('requirements_txt'):
+        repo_context += f"\n\nHas requirements.txt (Python project)"
+    if state.repo_data.get('pyproject_toml'):
+        repo_context += f"\n\nHas pyproject.toml (Python project)"
+    
+    understanding_prompt = f"""You are a startup analyst.
+Analyze the GitHub repository as a PRODUCT, not code.
+
+{repo_context}
+
+Return JSON with:
+- product_name
+- one_line_summary
+- target_user
+- core_problem
+- key_features (array of 3-5 features)
+- primary_use_case
+- confidence_level (high/medium/low)
+
+Be conservative.
+Avoid buzzwords.
+Do not invent metrics.
+
+Return ONLY the JSON object, nothing else."""
+    
+    understanding_message = UserMessage(text=understanding_prompt)
+    understanding_response = await understanding_chat.send_message(understanding_message)
+    
+    # Parse JSON response
+    import json
+    try:
+        understanding_clean = understanding_response.strip()
+        if understanding_clean.startswith('```json'):
+            understanding_clean = understanding_clean[7:]
+        if understanding_clean.startswith('```'):
+            understanding_clean = understanding_clean[3:]
+        if understanding_clean.endswith('```'):
+            understanding_clean = understanding_clean[:-3]
+        
+        repo_understanding = json.loads(understanding_clean.strip())
+        
+        # Store structured understanding in ground_truth
+        state.ground_truth = repo_understanding
+        
+    except Exception as e:
+        logging.error(f"Failed to parse repo understanding: {e}")
+        # Fallback to simple summary if parsing fails
+        state.ground_truth = {
+            "product_name": state.repo_data['repo_name'],
+            "one_line_summary": state.repo_data['description'] or "GitHub repository",
+            "target_user": "Developers",
+            "core_problem": "Technical challenge",
+            "key_features": ["Open source", "Community-driven"],
+            "primary_use_case": "Software development",
+            "confidence_level": "low",
+            "parse_error": str(e)
+        }
+
+
 async def generate_business_story(state: PitchUpState, api_key: str):
     """Step 1: Generate business story from repo data"""
     story_chat = LlmChat(
