@@ -52,8 +52,8 @@ class GenerateResponse(BaseModel):
     data: Optional[dict] = None
 
 # Helper function to fetch GitHub repo info
-async def fetch_github_repo_info(repo_url: str):
-    """Fetch basic info about the GitHub repository"""
+async def fetch_github_repo_info(repo_url: str, state: PitchUpState):
+    """Fetch basic info about the GitHub repository and store in state"""
     try:
         # Parse repo URL to get owner and repo name
         parts = repo_url.rstrip('/').split('/')
@@ -71,18 +71,31 @@ async def fetch_github_repo_info(repo_url: str):
             repo_response = await client.get(repo_url_api)
             repo_info = repo_response.json() if repo_response.status_code == 200 else {}
         
-        return {
+        # Store in state
+        state.repo_data = {
             "owner": owner,
             "repo_name": repo_name,
             "readme": readme_content[:3000],  # Limit README length
             "description": repo_info.get("description", ""),
             "language": repo_info.get("language", ""),
             "topics": repo_info.get("topics", []),
-            "stars": repo_info.get("stargazers_count", 0)
+            "stars": repo_info.get("stargazers_count", 0),
+            "url": repo_url
         }
+        
+        # Generate ground truth summary
+        state.ground_truth = f"""Repository: {state.repo_data['repo_name']}
+Owner: {state.repo_data['owner']}
+Description: {state.repo_data['description']}
+Primary Language: {state.repo_data['language']}
+Topics: {', '.join(state.repo_data['topics'])}
+Stars: {state.repo_data['stars']}
+README Summary: {state.repo_data['readme'][:500]}..."""
+        
+        return True
     except Exception as e:
         logging.error(f"Error fetching repo info: {e}")
-        return None
+        return False
 
 # API Routes
 @api_router.get("/")
