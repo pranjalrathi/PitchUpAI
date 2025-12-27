@@ -97,7 +97,164 @@ README Summary: {state.repo_data['readme'][:500]}..."""
         logging.error(f"Error fetching repo info: {e}")
         return False
 
-# API Routes
+# AI Generation Functions
+async def generate_business_story(state: PitchUpState, api_key: str):
+    """Step 1: Generate business story from repo data"""
+    story_chat = LlmChat(
+        api_key=api_key,
+        session_id=f"story-{state.repo_data['repo_name']}",
+        system_message="You are a business analyst. Analyze repositories and extract their business value proposition."
+    ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+    
+    story_prompt = f"""Based on this repository information, create a compelling business story.
+
+{state.ground_truth}
+
+Analyze:
+1. What problem does this solve?
+2. Who are the target users?
+3. What's the unique value proposition?
+4. What's the market opportunity?
+
+Provide a concise 2-3 paragraph business story that captures the essence of this project as a startup opportunity."""
+    
+    story_message = UserMessage(text=story_prompt)
+    state.business_story = await story_chat.send_message(story_message)
+
+
+async def generate_pitch_deck(state: PitchUpState, api_key: str):
+    """Step 2: Generate 8-slide pitch deck using business story"""
+    deck_chat = LlmChat(
+        api_key=api_key,
+        session_id=f"deck-{state.repo_data['repo_name']}",
+        system_message="You are a startup pitch expert. Generate compelling pitch deck content."
+    ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+    
+    deck_prompt = f"""Based on this business story, create a 8-slide startup pitch deck.
+
+Repository: {state.repo_data['repo_name']}
+Business Story: {state.business_story}
+
+Create exactly 8 slides with the following structure:
+1. Problem
+2. Solution
+3. Product
+4. Market
+5. Business Model
+6. Traction
+7. Competition
+8. Ask
+
+For each slide, provide:
+- title: (short title)
+- content: (2-3 bullet points, concise)
+
+Return as JSON array with this structure:
+[
+  {{"title": "Problem", "content": ["Point 1", "Point 2", "Point 3"]}},
+  ...
+]
+
+Only return the JSON array, nothing else."""
+    
+    deck_message = UserMessage(text=deck_prompt)
+    deck_response = await deck_chat.send_message(deck_message)
+    
+    # Parse deck response
+    import json
+    try:
+        deck_response_clean = deck_response.strip()
+        if deck_response_clean.startswith('```json'):
+            deck_response_clean = deck_response_clean[7:]
+        if deck_response_clean.startswith('```'):
+            deck_response_clean = deck_response_clean[3:]
+        if deck_response_clean.endswith('```'):
+            deck_response_clean = deck_response_clean[:-3]
+        state.pitch_deck = json.loads(deck_response_clean.strip())
+    except:
+        state.pitch_deck = [
+            {"title": "Pitch Deck", "content": ["Generated content available", "See full response", deck_response[:100]]}
+        ]
+
+
+async def generate_pitch_script(state: PitchUpState, api_key: str):
+    """Step 3: Generate 3-minute pitch script using business story and deck"""
+    script_chat = LlmChat(
+        api_key=api_key,
+        session_id=f"script-{state.repo_data['repo_name']}",
+        system_message="You are a pitch coach. Create compelling 3-minute pitch scripts."
+    ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+    
+    script_prompt = f"""Create a compelling 3-minute pitch script for this startup.
+
+Repository: {state.repo_data['repo_name']}
+Business Story: {state.business_story}
+
+The script should:
+- Be exactly 3 minutes when spoken (approximately 450 words)
+- Have a strong hook in the first 15 seconds
+- Cover: Problem, Solution, Market, Traction, Team, Ask
+- End with a clear call to action
+- Be conversational and engaging
+
+Provide only the script text, no additional formatting or labels."""
+    
+    script_message = UserMessage(text=script_prompt)
+    state.pitch_script = await script_chat.send_message(script_message)
+
+
+async def generate_architecture_diagram(state: PitchUpState, api_key: str):
+    """Step 4: Generate Mermaid architecture diagram"""
+    arch_chat = LlmChat(
+        api_key=api_key,
+        session_id=f"arch-{state.repo_data['repo_name']}",
+        system_message="You are a system architect. Create clear Mermaid diagrams."
+    ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+    
+    arch_prompt = f"""Based on this repository, create a system architecture diagram in Mermaid syntax.
+
+Repository: {state.repo_data['repo_name']}
+Ground Truth: {state.ground_truth}
+
+Create a flowchart showing:
+- Main components/services
+- Data flow
+- External integrations
+- User interactions
+
+Use Mermaid flowchart syntax (graph TD). Make it clear and professional.
+Return ONLY the Mermaid code, starting with 'graph TD' or 'graph LR', nothing else."""
+    
+    arch_message = UserMessage(text=arch_prompt)
+    architecture_diagram = await arch_chat.send_message(arch_message)
+    
+    # Clean up mermaid code
+    architecture_clean = architecture_diagram.strip()
+    if architecture_clean.startswith('```mermaid'):
+        architecture_clean = architecture_clean[10:]
+    if architecture_clean.startswith('```'):
+        architecture_clean = architecture_clean[3:]
+    if architecture_clean.endswith('```'):
+        architecture_clean = architecture_clean[:-3]
+    
+    state.architecture_diagram = architecture_clean.strip()
+
+
+async def add_quality_notes(state: PitchUpState):
+    """Add quality assessment notes to the state"""
+    state.quality_notes = {
+        "deck_slide_count": len(state.pitch_deck) if state.pitch_deck else 0,
+        "script_word_count": len(state.pitch_script.split()) if state.pitch_script else 0,
+        "has_architecture": bool(state.architecture_diagram),
+        "repo_stars": state.repo_data.get("stars", 0) if state.repo_data else 0,
+        "generation_complete": all([
+            state.repo_data,
+            state.business_story,
+            state.pitch_deck,
+            state.pitch_script,
+            state.architecture_diagram
+        ])
+    }
 @api_router.get("/")
 async def root():
     return {"message": "PitchUpAI API"}
