@@ -89,29 +89,29 @@ async def fetch_github_repo_info(repo_url: str, state: PitchUpState):
                             "type": item["type"]  # blob = file, tree = directory
                         })
             
-            # 4. Try to fetch package.json (Node.js projects)
+            # 4. Try to fetch package.json (Node.js projects) - limit to 2000 chars
             package_json_content = None
             package_json_url = f"https://api.github.com/repos/{owner}/{repo_name}/contents/package.json"
             package_response = await client.get(package_json_url, headers={"Accept": "application/vnd.github.v3.raw"})
             if package_response.status_code == 200:
-                # Limit to 3000 chars
-                package_json_content = package_response.text[:3000]
+                # Limit to 2000 chars (avoid sending large dependency lists)
+                package_json_content = package_response.text[:2000]
             
-            # 5. Try to fetch requirements.txt (Python projects)
+            # 5. Try to fetch requirements.txt (Python projects) - limit to 1500 chars
             requirements_txt_content = None
             requirements_url = f"https://api.github.com/repos/{owner}/{repo_name}/contents/requirements.txt"
             requirements_response = await client.get(requirements_url, headers={"Accept": "application/vnd.github.v3.raw"})
             if requirements_response.status_code == 200:
-                # Limit to 2000 chars
-                requirements_txt_content = requirements_response.text[:2000]
+                # Limit to 1500 chars
+                requirements_txt_content = requirements_response.text[:1500]
             
-            # 6. Try to fetch pyproject.toml (modern Python projects)
+            # 6. Try to fetch pyproject.toml (modern Python projects) - limit to 1500 chars
             pyproject_toml_content = None
             pyproject_url = f"https://api.github.com/repos/{owner}/{repo_name}/contents/pyproject.toml"
             pyproject_response = await client.get(pyproject_url, headers={"Accept": "application/vnd.github.v3.raw"})
             if pyproject_response.status_code == 200:
-                # Limit to 2000 chars
-                pyproject_toml_content = pyproject_response.text[:2000]
+                # Limit to 1500 chars
+                pyproject_toml_content = pyproject_response.text[:1500]
         
         # Store comprehensive data in state
         state.repo_data = {
