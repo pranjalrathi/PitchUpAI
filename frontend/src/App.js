@@ -31,6 +31,11 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState('');
   const [result, setResult] = useState(null);
+  
+  // Editable state for manual changes
+  const [editableDeck, setEditableDeck] = useState(null);
+  const [editableScript, setEditableScript] = useState('');
+  const [editableArchitecture, setEditableArchitecture] = useState('');
 
   const handleGenerate = async () => {
     if (!repoUrl.trim()) {
@@ -45,6 +50,9 @@ function App() {
 
     setLoading(true);
     setResult(null);
+    setEditableDeck(null);
+    setEditableScript('');
+    setEditableArchitecture('');
 
     try {
       // Step 1: Analyzing
@@ -64,6 +72,12 @@ function App() {
       });
 
       setResult(response.data);
+      
+      // Initialize editable state
+      setEditableDeck(response.data.pitch_deck);
+      setEditableScript(response.data.pitch_script);
+      setEditableArchitecture(response.data.architecture_diagram);
+      
       toast.success('Pitch deck generated successfully!');
       setCurrentStep('');
     } catch (error) {
@@ -80,6 +94,25 @@ function App() {
     setProjectExplanation('');
     setResult(null);
     setCurrentStep('');
+    setEditableDeck(null);
+    setEditableScript('');
+    setEditableArchitecture('');
+  };
+
+  const handleSlideEdit = (index, field, value) => {
+    const newDeck = [...editableDeck];
+    if (field === 'headline') {
+      newDeck[index].headline = value;
+    } else if (field === 'visual_suggestion') {
+      newDeck[index].visual_suggestion = value;
+    }
+    setEditableDeck(newDeck);
+  };
+
+  const handleBulletEdit = (slideIndex, bulletIndex, value) => {
+    const newDeck = [...editableDeck];
+    newDeck[slideIndex].content[bulletIndex] = value;
+    setEditableDeck(newDeck);
   };
 
   return (
