@@ -301,7 +301,14 @@ function App() {
                         <div className="space-y-4">
                           {result.quality_notes.qa_preparation.objections?.map((obj, index) => (
                             <div key={index} className="border-l-4 border-orange-500 pl-4 py-2">
-                              <p className="font-medium text-slate-900 mb-2">Objection: {obj.objection}</p>
+                              <div className="flex justify-between items-start mb-2">
+                                <p className="font-medium text-slate-900 flex-1">Objection: {obj.objection}</p>
+                                {obj.estimated_time && (
+                                  <span className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded ml-2">
+                                    ⏱️ {obj.estimated_time}
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-slate-700 mb-1">Response: {obj.response}</p>
                               <p className="text-sm text-slate-600 italic">Evidence: {obj.evidence}</p>
                             </div>
