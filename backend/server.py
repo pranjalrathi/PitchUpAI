@@ -481,11 +481,11 @@ Output ONLY the script text. No labels, no section headers, just the flowing nar
 
 
 async def generate_architecture_diagram(state: PitchUpState, api_key: str):
-    """Step 5: Generate Mermaid architecture diagram"""
+    """Step 5: Generate high-level system architecture diagram"""
     arch_chat = LlmChat(
         api_key=api_key,
         session_id=f"arch-{state.repo_data['repo_name']}",
-        system_message="You are a system architect. Create clear Mermaid diagrams."
+        system_message="You are a system architect. Create clear, high-level Mermaid diagrams."
     ).with_model("anthropic", "claude-sonnet-4-5-20250929")
     
     # Use structured ground_truth
@@ -493,22 +493,49 @@ async def generate_architecture_diagram(state: PitchUpState, api_key: str):
 Summary: {state.ground_truth.get('one_line_summary', '')}
 Primary Use Case: {state.ground_truth.get('primary_use_case', '')}
 Language: {state.repo_data.get('language', 'Unknown')}
-
-Top-level folders:
-{', '.join([item['path'] for item in state.repo_data.get('folder_structure', [])[:15] if item['type'] == 'tree' and '/' not in item['path']])}"""
+Key Features: {', '.join(state.ground_truth.get('key_features', [])[:3])}"""
     
-    arch_prompt = f"""Based on this repository, create a system architecture diagram in Mermaid syntax.
+    arch_prompt = f"""Create a high-level system architecture diagram in Mermaid syntax.
 
 {product_context}
 
-Create a flowchart showing:
-- Main components/services
-- Data flow
-- External integrations
-- User interactions
+STRICT RULES:
+- Do NOT guess internal logic or implementation details
+- Use ONLY these four component types:
+  1. Frontend (user-facing interface)
+  2. Backend (server/API layer)
+  3. Database (data storage)
+  4. External APIs (third-party services)
+- Show data flow between components with arrows
+- Keep it simple and high-level
+- Focus on system boundaries, not internal workings
 
-Use Mermaid flowchart syntax (graph TD). Make it clear and professional.
-Return ONLY the Mermaid code, starting with 'graph TD' or 'graph LR', nothing else."""
+Example structure:
+```
+graph TD
+    A[Frontend] -->|API Requests| B[Backend]
+    B -->|Query/Store| C[Database]
+    B -->|Fetch Data| D[External APIs]
+    D -->|Response| B
+    B -->|JSON Response| A
+```
+
+Generate a Mermaid flowchart (graph TD) for this product.
+Return ONLY the Mermaid code, starting with 'graph TD', nothing else."""
+    
+    arch_message = UserMessage(text=arch_prompt)
+    architecture_diagram = await arch_chat.send_message(arch_message)
+    
+    # Clean up mermaid code
+    architecture_clean = architecture_diagram.strip()
+    if architecture_clean.startswith('```mermaid'):
+        architecture_clean = architecture_clean[10:]
+    if architecture_clean.startswith('```'):
+        architecture_clean = architecture_clean[3:]
+    if architecture_clean.endswith('```'):
+        architecture_clean = architecture_clean[:-3]
+    
+    state.architecture_diagram = architecture_clean.strip()
     
     arch_message = UserMessage(text=arch_prompt)
     architecture_diagram = await arch_chat.send_message(arch_message)
