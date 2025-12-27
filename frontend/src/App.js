@@ -191,7 +191,7 @@ function App() {
 
             {/* Tabs */}
             <Tabs defaultValue="deck" className="w-full" data-testid="results-tabs">
-              <TabsList className="grid w-full max-w-3xl grid-cols-4 mb-8 bg-slate-100 p-1 rounded-lg">
+              <TabsList className="grid w-full max-w-4xl grid-cols-5 mb-8 bg-slate-100 p-1 rounded-lg">
                 <TabsTrigger data-testid="deck-tab" value="deck" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
                   <FileText className="w-4 h-4 mr-2" />
                   Deck
@@ -207,6 +207,10 @@ function App() {
                 <TabsTrigger data-testid="qa-tab" value="qa" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
                   <FileText className="w-4 h-4 mr-2" />
                   Q&A Prep
+                </TabsTrigger>
+                <TabsTrigger data-testid="review-tab" value="review" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  Review
                 </TabsTrigger>
               </TabsList>
 
