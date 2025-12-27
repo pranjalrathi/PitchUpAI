@@ -370,17 +370,25 @@ Provide only the script text, no additional formatting or labels."""
 
 
 async def generate_architecture_diagram(state: PitchUpState, api_key: str):
-    """Step 4: Generate Mermaid architecture diagram"""
+    """Step 5: Generate Mermaid architecture diagram"""
     arch_chat = LlmChat(
         api_key=api_key,
         session_id=f"arch-{state.repo_data['repo_name']}",
         system_message="You are a system architect. Create clear Mermaid diagrams."
     ).with_model("anthropic", "claude-sonnet-4-5-20250929")
     
+    # Use structured ground_truth
+    product_context = f"""Product: {state.ground_truth.get('product_name', 'Unknown')}
+Summary: {state.ground_truth.get('one_line_summary', '')}
+Primary Use Case: {state.ground_truth.get('primary_use_case', '')}
+Language: {state.repo_data.get('language', 'Unknown')}
+
+Top-level folders:
+{', '.join([item['path'] for item in state.repo_data.get('folder_structure', [])[:15] if item['type'] == 'tree' and '/' not in item['path']])}"""
+    
     arch_prompt = f"""Based on this repository, create a system architecture diagram in Mermaid syntax.
 
-Repository: {state.repo_data['repo_name']}
-Ground Truth: {state.ground_truth}
+{product_context}
 
 Create a flowchart showing:
 - Main components/services
