@@ -830,7 +830,10 @@ async def generate_pitch(request: GenerateRequest):
         # Step 7: Generate Q&A preparation
         await generate_qa_preparation(state, api_key)
         
-        # Step 8: Add quality notes
+        # Step 8: Review pitch quality
+        await review_pitch_quality(state, api_key)
+        
+        # Step 9: Add quality notes
         await add_quality_notes(state)
         
         # Return complete state
