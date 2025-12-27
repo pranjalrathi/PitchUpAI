@@ -415,26 +415,66 @@ IMPORTANT: Return ONLY the JSON array, no additional text or markdown."""
 
 
 async def generate_pitch_script(state: PitchUpState, api_key: str):
-    """Step 3: Generate 3-minute pitch script using business story and deck"""
+    """Step 5: Generate 3-minute spoken pitch script with specific structure"""
     script_chat = LlmChat(
         api_key=api_key,
         session_id=f"script-{state.repo_data['repo_name']}",
-        system_message="You are a pitch coach. Create compelling 3-minute pitch scripts."
+        system_message="You are a pitch coach. Create compelling 3-minute spoken pitch scripts."
     ).with_model("anthropic", "claude-sonnet-4-5-20250929")
     
-    script_prompt = f"""Create a compelling 3-minute pitch script for this startup.
+    # Prepare slide headlines for reference
+    slide_headlines = [slide.get('headline', '') for slide in state.pitch_deck]
+    
+    script_prompt = f"""Create a 3-minute spoken pitch script based on this pitch deck.
 
-Repository: {state.repo_data['repo_name']}
-Business Story: {state.business_story}
+PRODUCT: {state.ground_truth.get('product_name', 'Product')}
+TARGET USER: {state.ground_truth.get('target_user', 'Users')}
 
-The script should:
-- Be exactly 3 minutes when spoken (approximately 450 words)
-- Have a strong hook in the first 15 seconds
-- Cover: Problem, Solution, Market, Traction, Team, Ask
-- End with a clear call to action
-- Be conversational and engaging
+BUSINESS STORY:
+{state.business_story}
 
-Provide only the script text, no additional formatting or labels."""
+PITCH DECK HEADLINES:
+{chr(10).join([f"{i+1}. {headline}" for i, headline in enumerate(slide_headlines)])}
+
+TRACTION:
+- {state.repo_data.get('stars', 0):,} GitHub stars
+- {state.repo_data.get('forks', 0):,} forks
+
+Create a 3-minute spoken pitch (approximately 450 words) with this EXACT structure:
+
+INTRO (30 seconds / ~75 words):
+- Start with a compelling hook or story
+- Introduce the problem vividly
+- Set up why this matters
+
+EXPLANATION (2 minutes / ~300 words):
+- Explain the solution and how it works
+- Share product capabilities and use cases
+- Highlight traction and market validation
+- Address why this wins over alternatives
+- Build momentum toward the ask
+
+CLOSING (30 seconds / ~75 words):
+- State the ask clearly
+- Paint the vision of what you'll build
+- End with a memorable call to action
+
+TONE REQUIREMENTS:
+- Conversational (like talking to a friend, not reading slides)
+- Confident (you believe in this, show conviction)
+- Non-technical (avoid jargon, use business language)
+- Storytelling (weave narrative, not bullet points)
+- Natural transitions between sections
+
+ADDITIONAL GUIDELINES:
+- Write for spoken delivery, not reading
+- Use contractions (we're, it's, that's)
+- Include rhetorical questions
+- Reference specific numbers and examples
+- Build energy toward the closing
+- Make it memorable
+
+Output ONLY the script text. No labels, no section headers, just the flowing narrative."""
     
     script_message = UserMessage(text=script_prompt)
     state.pitch_script = await script_chat.send_message(script_message)
