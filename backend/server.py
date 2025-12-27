@@ -305,39 +305,61 @@ Return the three-paragraph business story only, no labels or headers."""
 
 
 async def generate_pitch_deck(state: PitchUpState, api_key: str):
-    """Step 2: Generate 8-slide pitch deck using business story"""
+    """Step 4: Generate 10-slide pitch deck using business story and ground truth"""
     deck_chat = LlmChat(
         api_key=api_key,
         session_id=f"deck-{state.repo_data['repo_name']}",
-        system_message="You are a startup pitch expert. Generate compelling pitch deck content."
+        system_message="You are a startup pitch deck expert. Create compelling, structured pitch decks for investors."
     ).with_model("anthropic", "claude-sonnet-4-5-20250929")
     
-    deck_prompt = f"""Based on this business story, create a 8-slide startup pitch deck.
+    # Prepare context
+    import json
+    ground_truth_json = json.dumps(state.ground_truth, indent=2)
+    
+    deck_prompt = f"""Create a 10-slide investor pitch deck using this information.
 
-Repository: {state.repo_data['repo_name']}
-Business Story: {state.business_story}
+PRODUCT UNDERSTANDING:
+{ground_truth_json}
 
-Create exactly 8 slides with the following structure:
-1. Problem
-2. Solution
-3. Product
-4. Market
-5. Business Model
-6. Traction
-7. Competition
-8. Ask
+BUSINESS NARRATIVE:
+{state.business_story}
 
-For each slide, provide:
-- title: (short title)
-- content: (2-3 bullet points, concise)
+REPOSITORY METRICS:
+- Stars: {state.repo_data.get('stars', 0):,}
+- Forks: {state.repo_data.get('forks', 0):,}
+- Language: {state.repo_data.get('language', 'Unknown')}
 
-Return as JSON array with this structure:
+Create EXACTLY 10 slides with this fixed structure:
+
+1. Title - Product name and tagline
+2. Problem - The user pain and its cost
+3. Solution - How this product addresses the pain
+4. Product Overview - What the product is and does
+5. How It Works - Key capabilities and workflow
+6. Use Cases - Real-world applications
+7. Tech Stack - Technology foundation
+8. Future Roadmap - What's coming next
+9. Why This Wins - Competitive advantages
+10. Ask - What you're seeking from investors
+
+REQUIREMENTS for each slide:
+- headline: Compelling slide title (4-8 words)
+- content: Array of 3-5 bullet points
+- Each bullet: Clear, concise, impactful (10-15 words max)
+- Use business language, not technical jargon
+- Focus on value and impact
+
+Return as JSON array with this exact structure:
 [
-  {{"title": "Problem", "content": ["Point 1", "Point 2", "Point 3"]}},
+  {{
+    "slide_number": 1,
+    "headline": "Title Here",
+    "content": ["Point 1", "Point 2", "Point 3"]
+  }},
   ...
 ]
 
-Only return the JSON array, nothing else."""
+IMPORTANT: Return ONLY the JSON array, no additional text or markdown."""
     
     deck_message = UserMessage(text=deck_prompt)
     deck_response = await deck_chat.send_message(deck_message)
@@ -352,10 +374,31 @@ Only return the JSON array, nothing else."""
             deck_response_clean = deck_response_clean[3:]
         if deck_response_clean.endswith('```'):
             deck_response_clean = deck_response_clean[:-3]
-        state.pitch_deck = json.loads(deck_response_clean.strip())
-    except:
+        
+        parsed_deck = json.loads(deck_response_clean.strip())
+        
+        # Ensure we have exactly 10 slides
+        if len(parsed_deck) == 10:
+            state.pitch_deck = parsed_deck
+        else:
+            # Fallback if wrong number of slides
+            logging.warning(f"Expected 10 slides, got {len(parsed_deck)}")
+            state.pitch_deck = parsed_deck[:10] if len(parsed_deck) > 10 else parsed_deck
+            
+    except Exception as e:
+        logging.error(f"Failed to parse pitch deck: {e}")
+        # Fallback deck structure
         state.pitch_deck = [
-            {"title": "Pitch Deck", "content": ["Generated content available", "See full response", deck_response[:100]]}
+            {
+                "slide_number": 1,
+                "headline": state.repo_data.get('repo_name', 'Product'),
+                "content": [state.ground_truth.get('one_line_summary', 'Innovative solution'), "GitHub repository analysis", f"{state.repo_data.get('stars', 0):,} stars"]
+            },
+            {
+                "slide_number": 2,
+                "headline": "Problem",
+                "content": [state.ground_truth.get('core_problem', 'Technical challenge'), "Significant market pain point", "High cost of current solutions"]
+            }
         ]
 
 
