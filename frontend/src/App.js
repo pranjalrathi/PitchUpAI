@@ -299,13 +299,21 @@ function App() {
                 </div>
               </TabsContent>
 
-              {/* Script View */}
+              {/* Script View - Editable */}
               <TabsContent value="script" data-testid="script-content">
+                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <p className="text-sm text-blue-800">
+                    ✏️ <strong>Editable:</strong> Edit the pitch script below. Changes are saved locally.
+                  </p>
+                </div>
                 <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-8">
                   <div className="prose prose-slate max-w-none">
-                    <div className="whitespace-pre-wrap text-base md:text-lg leading-relaxed text-slate-600">
-                      {result.pitch_script}
-                    </div>
+                    <textarea
+                      value={editableScript}
+                      onChange={(e) => setEditableScript(e.target.value)}
+                      className="w-full min-h-[600px] text-base md:text-lg leading-relaxed text-slate-600 border-2 border-slate-200 rounded-lg p-4 focus:border-blue-500 focus:outline-none resize-vertical"
+                      placeholder="Your pitch script..."
+                    />
                   </div>
                 </div>
               </TabsContent>
