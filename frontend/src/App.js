@@ -454,10 +454,31 @@ function App() {
 
               {/* Script View - Editable */}
               <TabsContent value="script" data-testid="script-content">
-                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                  <p className="text-sm text-blue-800">
-                    ✏️ <strong>Editable:</strong> Edit the pitch script below. Changes are saved locally.
-                  </p>
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg flex-1 mr-4">
+                    <p className="text-sm text-blue-800">
+                      ✏️ <strong>Editable:</strong> Edit the pitch script below. Changes are saved locally.
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={handleRegenerateScript}
+                      variant="outline"
+                      size="sm"
+                      className="border-blue-500 text-blue-700 hover:bg-blue-50"
+                    >
+                      <RefreshCw className="w-4 h-4 mr-1" />
+                      Regenerate
+                    </Button>
+                    <Button
+                      onClick={() => copyToClipboard(editableScript, 'Script')}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <Copy className="w-4 h-4 mr-1" />
+                      Copy
+                    </Button>
+                  </div>
                 </div>
                 <div className="bg-white border border-slate-100 shadow-sm rounded-xl p-8">
                   <div className="prose prose-slate max-w-none">
