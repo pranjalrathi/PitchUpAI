@@ -28,6 +28,10 @@ from github import Github
 import asyncio
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 
+# Retry configuration
+MAX_RETRIES = 1
+RETRY_DELAY = 2  # seconds
+
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
