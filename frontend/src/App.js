@@ -115,6 +115,109 @@ function App() {
     setEditableDeck(newDeck);
   };
 
+  // Save to localStorage
+  const handleSave = () => {
+    const savedData = {
+      result,
+      editableDeck,
+      editableScript,
+      editableArchitecture,
+      timestamp: new Date().toISOString()
+    };
+    localStorage.setItem('pitchup_saved', JSON.stringify(savedData));
+    toast.success('Pitch saved locally!');
+  };
+
+  // Load from localStorage
+  const handleLoad = () => {
+    const saved = localStorage.getItem('pitchup_saved');
+    if (saved) {
+      const data = JSON.parse(saved);
+      setResult(data.result);
+      setEditableDeck(data.editableDeck);
+      setEditableScript(data.editableScript);
+      setEditableArchitecture(data.editableArchitecture);
+      toast.success('Pitch loaded from local storage!');
+    } else {
+      toast.error('No saved pitch found');
+    }
+  };
+
+  // Export as Markdown
+  const handleExportMarkdown = () => {
+    let markdown = `# ${result.repo_info.repo_name}\n\n`;
+    markdown += `## Pitch Deck\n\n`;
+    editableDeck.forEach((slide, i) => {
+      markdown += `### Slide ${i + 1}: ${slide.headline}\n\n`;
+      slide.content.forEach(point => {
+        markdown += `- ${point}\n`;
+      });
+      markdown += `\n`;
+    });
+    markdown += `\n## Pitch Script\n\n${editableScript}\n\n`;
+    markdown += `\n## Architecture\n\n\`\`\`mermaid\n${editableArchitecture}\n\`\`\`\n`;
+    
+    const blob = new Blob([markdown], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${result.repo_info.repo_name}-pitch.md`;
+    a.click();
+    toast.success('Exported as Markdown!');
+  };
+
+  // Copy to clipboard
+  const copyToClipboard = (text, label) => {
+    navigator.clipboard.writeText(text);
+    toast.success(`${label} copied to clipboard!`);
+  };
+
+  // Regenerate individual sections
+  const handleRegenerateDeck = async () => {
+    try {
+      toast.info('Regenerating pitch deck...');
+      const response = await axios.post(`${API}/regenerate/deck`, {
+        ground_truth: result.ground_truth,
+        business_story: result.business_story
+      });
+      setEditableDeck(response.data.pitch_deck);
+      setResult({...result, pitch_deck: response.data.pitch_deck});
+      toast.success('Pitch deck regenerated!');
+    } catch (error) {
+      toast.error('Failed to regenerate deck');
+    }
+  };
+
+  const handleRegenerateScript = async () => {
+    try:
+      toast.info('Regenerating pitch script...');
+      const response = await axios.post(`${API}/regenerate/script`, {
+        ground_truth: result.ground_truth,
+        business_story: result.business_story,
+        pitch_deck: editableDeck
+      });
+      setEditableScript(response.data.pitch_script);
+      setResult({...result, pitch_script: response.data.pitch_script});
+      toast.success('Pitch script regenerated!');
+    } catch (error) {
+      toast.error('Failed to regenerate script');
+    }
+  };
+
+  const handleRegenerateArchitecture = async () => {
+    try:
+      toast.info('Regenerating architecture...');
+      const response = await axios.post(`${API}/regenerate/architecture`, {
+        ground_truth: result.ground_truth
+      });
+      setEditableArchitecture(response.data.architecture_diagram);
+      setResult({...result, architecture_diagram: response.data.architecture_diagram});
+      toast.success('Architecture regenerated!');
+    } catch (error) {
+      toast.error('Failed to regenerate architecture');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50">
       <Toaster position="top-center" />
