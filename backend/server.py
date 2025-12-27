@@ -855,6 +855,68 @@ async def generate_pitch(request: GenerateRequest):
         logging.error(f"Generation error: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to generate pitch: {str(e)}")
 
+
+# Individual regeneration endpoints
+class RegenerateRequest(BaseModel):
+    ground_truth: dict
+    business_story: Optional[str] = None
+    pitch_deck: Optional[list] = None
+
+@api_router.post("/regenerate/deck")
+async def regenerate_deck(request: RegenerateRequest):
+    """Regenerate only pitch deck using existing ground_truth and business_story"""
+    try:
+        state = PitchUpState()
+        state.ground_truth = request.ground_truth
+        state.business_story = request.business_story or ""
+        state.repo_data = {"repo_name": request.ground_truth.get("product_name", "Product")}
+        
+        api_key = os.environ.get('EMERGENT_LLM_KEY', '')
+        await generate_pitch_deck(state, api_key)
+        
+        return {"status": "success", "pitch_deck": state.pitch_deck}
+    except Exception as e:
+        logging.error(f"Deck regeneration error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/regenerate/script")
+async def regenerate_script(request: RegenerateRequest):
+    """Regenerate only pitch script using existing ground_truth and pitch_deck"""
+    try:
+        state = PitchUpState()
+        state.ground_truth = request.ground_truth
+        state.business_story = request.business_story or ""
+        state.pitch_deck = request.pitch_deck or []
+        state.repo_data = {"repo_name": request.ground_truth.get("product_name", "Product"), "stars": 0, "forks": 0}
+        
+        api_key = os.environ.get('EMERGENT_LLM_KEY', '')
+        await generate_pitch_script(state, api_key)
+        
+        return {"status": "success", "pitch_script": state.pitch_script}
+    except Exception as e:
+        logging.error(f"Script regeneration error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/regenerate/architecture")
+async def regenerate_architecture(request: RegenerateRequest):
+    """Regenerate only architecture diagram using existing ground_truth"""
+    try:
+        state = PitchUpState()
+        state.ground_truth = request.ground_truth
+        state.repo_data = {
+            "repo_name": request.ground_truth.get("product_name", "Product"),
+            "language": request.ground_truth.get("primary_use_case", "")
+        }
+        
+        api_key = os.environ.get('EMERGENT_LLM_KEY', '')
+        await generate_architecture_diagram(state, api_key)
+        
+        return {"status": "success", "architecture_diagram": state.architecture_diagram}
+    except Exception as e:
+        logging.error(f"Architecture regeneration error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # Include the router in the main app
 app.include_router(api_router)
 
