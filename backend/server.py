@@ -108,9 +108,14 @@ async def generate_business_story(state: PitchUpState, api_key: str):
         system_message="You are a business analyst. Analyze repositories and extract their business value proposition."
     ).with_model("anthropic", "claude-sonnet-4-5-20250929")
     
+    # Include user's project explanation if provided
+    user_context = ""
+    if state.project_explanation:
+        user_context = f"\n\nUser's Project Explanation: {state.project_explanation}"
+    
     story_prompt = f"""Based on this repository information, create a compelling business story.
 
-{state.ground_truth}
+{state.ground_truth}{user_context}
 
 Analyze:
 1. What problem does this solve?
