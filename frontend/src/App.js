@@ -561,6 +561,8 @@ function App() {
                     />
                   </div>
                 </div>
+                  </>
+                )}
               </TabsContent>
 
               {/* Architecture View - Editable */}
