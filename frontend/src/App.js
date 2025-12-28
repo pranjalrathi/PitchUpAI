@@ -36,6 +36,12 @@ function App() {
   const [editableDeck, setEditableDeck] = useState(null);
   const [editableScript, setEditableScript] = useState('');
   const [editableArchitecture, setEditableArchitecture] = useState('');
+  
+  // Lazy loading state
+  const [scriptLoading, setScriptLoading] = useState(false);
+  const [architectureLoading, setArchitectureLoading] = useState(false);
+  const [scriptLoaded, setScriptLoaded] = useState(false);
+  const [architectureLoaded, setArchitectureLoaded] = useState(false);
 
   const handleGenerate = async () => {
     if (!repoUrl.trim()) {
