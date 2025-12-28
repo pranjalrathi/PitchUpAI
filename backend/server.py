@@ -62,6 +62,10 @@ class PitchUpState(BaseModel):
     architecture_diagram: Optional[str] = None
     quality_notes: Optional[Dict[str, Any]] = None
 
+# ===== IN-MEMORY CACHE FOR LAZY LOADING =====
+# Cache structure: {repo_url: PitchUpState}
+pitch_cache: Dict[str, PitchUpState] = {}
+
 # Models
 class GenerateRequest(BaseModel):
     repo_url: str
