@@ -92,6 +92,52 @@ function App() {
     }
   };
 
+  // Lazy load pitch script
+  const lazyLoadScript = async () => {
+    if (scriptLoaded || scriptLoading || !repoUrl) return;
+    
+    setScriptLoading(true);
+    try {
+      toast.info('Generating pitch script...');
+      const response = await axios.post(`${API}/generate-script`, {
+        repo_url: repoUrl
+      });
+      
+      setEditableScript(response.data.pitch_script);
+      setResult({...result, pitch_script: response.data.pitch_script});
+      setScriptLoaded(true);
+      toast.success('Pitch script generated!');
+    } catch (error) {
+      console.error('Script loading error:', error);
+      toast.error(error.response?.data?.detail || 'Failed to generate script');
+    } finally {
+      setScriptLoading(false);
+    }
+  };
+
+  // Lazy load architecture diagram
+  const lazyLoadArchitecture = async () => {
+    if (architectureLoaded || architectureLoading || !repoUrl) return;
+    
+    setArchitectureLoading(true);
+    try {
+      toast.info('Generating architecture diagram...');
+      const response = await axios.post(`${API}/generate-architecture`, {
+        repo_url: repoUrl
+      });
+      
+      setEditableArchitecture(response.data.architecture_diagram);
+      setResult({...result, architecture_diagram: response.data.architecture_diagram});
+      setArchitectureLoaded(true);
+      toast.success('Architecture diagram generated!');
+    } catch (error) {
+      console.error('Architecture loading error:', error);
+      toast.error(error.response?.data?.detail || 'Failed to generate architecture');
+    } finally {
+      setArchitectureLoading(false);
+    }
+  };
+
   const handleReset = () => {
     setRepoUrl('');
     setProjectExplanation('');
