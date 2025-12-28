@@ -567,6 +567,20 @@ function App() {
 
               {/* Architecture View - Editable */}
               <TabsContent value="architecture" data-testid="architecture-content">
+                {architectureLoading ? (
+                  <div className="text-center py-12">
+                    <Loader2 className="w-12 h-12 animate-spin mx-auto mb-4 text-slate-900" />
+                    <p className="text-xl font-medium text-slate-900 mb-2">Generating Architecture Diagram...</p>
+                    <p className="text-sm text-slate-500">This may take a moment...</p>
+                  </div>
+                ) : !architectureLoaded ? (
+                  <div className="text-center py-12 bg-white border border-slate-200 rounded-xl">
+                    <Network className="w-16 h-16 mx-auto mb-4 text-slate-300" />
+                    <p className="text-xl font-medium text-slate-900 mb-2">Architecture diagram will generate when you open this tab</p>
+                    <p className="text-sm text-slate-500">Click this tab to start generation</p>
+                  </div>
+                ) : (
+                  <>
                 <div className="mb-4 flex items-center justify-between">
                   <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg flex-1 mr-4">
                     <p className="text-sm text-blue-800">
