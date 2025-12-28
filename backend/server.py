@@ -997,6 +997,114 @@ async def generate_pitch(request: GenerateRequest):
         raise HTTPException(status_code=500, detail=f"Failed to generate pitch: {str(e)}")
 
 
+# ===== LAZY LOADING ENDPOINTS =====
+class LazyLoadRequest(BaseModel):
+    repo_url: str
+
+@api_router.post("/generate-script", response_model=dict)
+async def lazy_generate_script(request: LazyLoadRequest):
+    """
+    LAZY LOAD: Generate pitch script on-demand when user opens Script tab.
+    Reuses cached ground_truth and business_story for speed.
+    """
+    try:
+        # Check if we have cached state
+        if request.repo_url not in pitch_cache:
+            raise HTTPException(
+                status_code=400, 
+                detail="No cached data found. Please generate pitch deck first."
+            )
+        
+        state = pitch_cache[request.repo_url]
+        
+        # If script already generated, return it
+        if state.pitch_script:
+            logging.info(f"Returning cached script for {request.repo_url}")
+            return {
+                "status": "success",
+                "pitch_script": state.pitch_script
+            }
+        
+        # Generate script
+        api_key = os.environ.get('EMERGENT_LLM_KEY', '')
+        if not api_key:
+            raise HTTPException(status_code=500, detail="API key not configured")
+        
+        logging.info(f"Lazy loading: Generating pitch script for {request.repo_url}")
+        try:
+            await retry_on_error(generate_pitch_script, state, api_key)
+            logging.info(f"✓ Script generated: {len(state.pitch_script)} chars")
+        except Exception as e:
+            error_msg = create_friendly_error("Pitch Script", e)
+            raise HTTPException(status_code=503, detail=error_msg)
+        
+        # Update cache
+        pitch_cache[request.repo_url] = state
+        
+        return {
+            "status": "success",
+            "pitch_script": state.pitch_script
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Script generation error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate script: {str(e)}")
+
+
+@api_router.post("/generate-architecture", response_model=dict)
+async def lazy_generate_architecture(request: LazyLoadRequest):
+    """
+    LAZY LOAD: Generate architecture diagram on-demand when user opens Architecture tab.
+    Reuses cached ground_truth for speed.
+    """
+    try:
+        # Check if we have cached state
+        if request.repo_url not in pitch_cache:
+            raise HTTPException(
+                status_code=400, 
+                detail="No cached data found. Please generate pitch deck first."
+            )
+        
+        state = pitch_cache[request.repo_url]
+        
+        # If architecture already generated, return it
+        if state.architecture_diagram:
+            logging.info(f"Returning cached architecture for {request.repo_url}")
+            return {
+                "status": "success",
+                "architecture_diagram": state.architecture_diagram
+            }
+        
+        # Generate architecture
+        api_key = os.environ.get('EMERGENT_LLM_KEY', '')
+        if not api_key:
+            raise HTTPException(status_code=500, detail="API key not configured")
+        
+        logging.info(f"Lazy loading: Generating architecture for {request.repo_url}")
+        try:
+            await retry_on_error(generate_architecture_diagram, state, api_key)
+            logging.info(f"✓ Architecture generated: {len(state.architecture_diagram)} chars")
+        except Exception as e:
+            error_msg = create_friendly_error("Architecture Diagram", e)
+            raise HTTPException(status_code=503, detail=error_msg)
+        
+        # Update cache
+        pitch_cache[request.repo_url] = state
+        
+        return {
+            "status": "success",
+            "architecture_diagram": state.architecture_diagram
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Architecture generation error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate architecture: {str(e)}")
+
+
 # Individual regeneration endpoints
 class RegenerateRequest(BaseModel):
     ground_truth: dict
