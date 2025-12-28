@@ -624,6 +624,8 @@ function App() {
                     <MermaidDiagram chart={editableArchitecture} />
                   </div>
                 </div>
+                  </>
+                )}
               </TabsContent>
 
               {/* Notes View - Q&A Prep + Review */}
