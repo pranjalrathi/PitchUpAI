@@ -511,6 +511,20 @@ function App() {
 
               {/* Script View - Editable */}
               <TabsContent value="script" data-testid="script-content">
+                {scriptLoading ? (
+                  <div className="text-center py-12">
+                    <Loader2 className="w-12 h-12 animate-spin mx-auto mb-4 text-slate-900" />
+                    <p className="text-xl font-medium text-slate-900 mb-2">Generating Pitch Script...</p>
+                    <p className="text-sm text-slate-500">This may take a moment...</p>
+                  </div>
+                ) : !scriptLoaded ? (
+                  <div className="text-center py-12 bg-white border border-slate-200 rounded-xl">
+                    <FileText className="w-16 h-16 mx-auto mb-4 text-slate-300" />
+                    <p className="text-xl font-medium text-slate-900 mb-2">Pitch script will generate when you open this tab</p>
+                    <p className="text-sm text-slate-500">Click this tab to start generation</p>
+                  </div>
+                ) : (
+                  <>
                 <div className="mb-4 flex items-center justify-between">
                   <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg flex-1 mr-4">
                     <p className="text-sm text-blue-800">
