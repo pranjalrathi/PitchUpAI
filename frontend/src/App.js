@@ -59,18 +59,17 @@ function App() {
     setEditableDeck(null);
     setEditableScript('');
     setEditableArchitecture('');
+    setScriptLoaded(false);
+    setArchitectureLoaded(false);
 
     try {
       // Step 1: Analyzing
       setCurrentStep('Analyzing Repository...');
       await new Promise(resolve => setTimeout(resolve, 1000));
 
-      // Step 2: Drafting
-      setCurrentStep('Generating Pitch Content...');
+      // Step 2: Drafting (only deck now)
+      setCurrentStep('Generating Pitch Deck...');
       await new Promise(resolve => setTimeout(resolve, 500));
-
-      // Step 3: Finalizing
-      setCurrentStep('Creating Diagrams...');
 
       const response = await axios.post(`${API}/generate`, {
         repo_url: repoUrl,
@@ -79,12 +78,10 @@ function App() {
 
       setResult(response.data);
       
-      // Initialize editable state
+      // Initialize editable deck only (script/arch are null)
       setEditableDeck(response.data.pitch_deck);
-      setEditableScript(response.data.pitch_script);
-      setEditableArchitecture(response.data.architecture_diagram);
       
-      toast.success('Pitch deck generated successfully!');
+      toast.success('Pitch deck generated! Open other tabs to generate more content.');
       setCurrentStep('');
     } catch (error) {
       console.error('Generation error:', error);
