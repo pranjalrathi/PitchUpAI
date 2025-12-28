@@ -406,7 +406,13 @@ function App() {
             </div>
 
             {/* Tabs */}
-            <Tabs defaultValue="deck" className="w-full" data-testid="results-tabs">
+            <Tabs defaultValue="deck" className="w-full" data-testid="results-tabs" onValueChange={(value) => {
+              if (value === 'script' && !scriptLoaded) {
+                lazyLoadScript();
+              } else if (value === 'architecture' && !architectureLoaded) {
+                lazyLoadArchitecture();
+              }
+            }}>
               <TabsList className="grid w-full max-w-2xl grid-cols-4 mb-8 bg-slate-100 p-1 rounded-lg">
                 <TabsTrigger data-testid="deck-tab" value="deck" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
                   <FileText className="w-4 h-4 mr-2" />
