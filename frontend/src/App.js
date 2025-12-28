@@ -146,6 +146,8 @@ function App() {
     setEditableDeck(null);
     setEditableScript('');
     setEditableArchitecture('');
+    setScriptLoaded(false);
+    setArchitectureLoaded(false);
   };
 
   const handleSlideEdit = (index, field, value) => {
