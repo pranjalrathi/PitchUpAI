@@ -911,20 +911,16 @@ async def root():
 @api_router.post("/generate", response_model=dict)
 async def generate_pitch(request: GenerateRequest):
     """
-    Generate pitch deck, script, and architecture diagram using shared state.
+    OPTIMIZED: Generate only pitch deck initially for speed.
     
-    SEQUENTIAL EXECUTION (each step waits for previous to complete):
+    FAST INITIAL GENERATION:
     1. Fetch GitHub Data (HTTP call)
     2. Repo Understanding (AI) - analyzes repo as product
     3. Business Framing (AI) - converts to business language
     4. Pitch Deck (AI) - creates 10-slide deck
-    5. Pitch Script (AI) - writes 3-min pitch
-    6. Architecture (AI) - generates simple diagram
-    7. Q&A Prep (AI) - prepares for questions
-    8. Quality Review (AI) - checks for issues
-    9. Quality Notes (compute) - adds metrics
     
-    Each step depends on previous steps' outputs.
+    Script and Architecture are generated on-demand when user opens those tabs.
+    State is cached for reuse across lazy-loaded sections.
     """
     try:
         # Initialize shared state
@@ -936,7 +932,7 @@ async def generate_pitch(request: GenerateRequest):
             raise HTTPException(status_code=500, detail="API key not configured")
         
         # ===== STEP 1: Fetch GitHub Data (HTTP call, not AI) =====
-        logging.info(f"Step 1/9: Fetching GitHub repository data for {request.repo_url}")
+        logging.info(f"Step 1/4: Fetching GitHub repository data for {request.repo_url}")
         success = await fetch_github_repo_info(request.repo_url, state)
         if not success or not state.repo_data:
             raise HTTPException(status_code=400, detail="Failed to fetch repository information")
@@ -948,7 +944,7 @@ async def generate_pitch(request: GenerateRequest):
         
         # ===== STEP 2: Repo Understanding (AI) =====
         # WAITS for Step 1 to complete
-        logging.info("Step 2/9: Running AI - Repo Understanding (analyzing as product, not code)")
+        logging.info("Step 2/4: Running AI - Repo Understanding (analyzing as product, not code)")
         try:
             await retry_on_error(analyze_repo_understanding, state, api_key)
             logging.info(f"✓ Step 2 complete: Product = {state.ground_truth.get('product_name', 'Unknown')}")
@@ -958,7 +954,7 @@ async def generate_pitch(request: GenerateRequest):
         
         # ===== STEP 3: Business Framing (AI) =====
         # WAITS for Step 2 (needs ground_truth)
-        logging.info("Step 3/9: Running AI - Business Framing (user pain, solution failures, product impact)")
+        logging.info("Step 3/4: Running AI - Business Framing (user pain, solution failures, product impact)")
         try:
             await retry_on_error(generate_business_story, state, api_key)
             logging.info(f"✓ Step 3 complete: Generated {len(state.business_story)} char business story")
@@ -968,7 +964,7 @@ async def generate_pitch(request: GenerateRequest):
         
         # ===== STEP 4: Pitch Deck (AI) =====
         # WAITS for Step 3 (needs business_story and ground_truth)
-        logging.info("Step 4/9: Running AI - Pitch Deck (10 slides with visual suggestions)")
+        logging.info("Step 4/4: Running AI - Pitch Deck (10 slides with visual suggestions)")
         try:
             await retry_on_error(generate_pitch_deck, state, api_key)
             logging.info(f"✓ Step 4 complete: Generated {len(state.pitch_deck)} slides")
@@ -976,61 +972,12 @@ async def generate_pitch(request: GenerateRequest):
             error_msg = create_friendly_error("Pitch Deck", e)
             raise HTTPException(status_code=503, detail=error_msg)
         
-        # ===== STEP 5: Pitch Script (AI) =====
-        # WAITS for Step 4 (needs pitch_deck and business_story)
-        logging.info("Step 5/9: Running AI - Pitch Script (3-min structured script)")
-        try:
-            await retry_on_error(generate_pitch_script, state, api_key)
-            logging.info(f"✓ Step 5 complete: Generated {len(state.pitch_script)} char script")
-        except Exception as e:
-            error_msg = create_friendly_error("Pitch Script", e)
-            raise HTTPException(status_code=503, detail=error_msg)
+        # ===== CACHE STATE FOR LAZY LOADING =====
+        # Store in cache so script/architecture can reuse ground_truth
+        pitch_cache[request.repo_url] = state
+        logging.info(f"✓ Cached state for {request.repo_url}")
         
-        # ===== STEP 6: Architecture Diagram (AI) =====
-        # WAITS for Step 2 (needs ground_truth)
-        logging.info("Step 6/9: Running AI - Architecture Diagram (simple high-level)")
-        try:
-            await retry_on_error(generate_architecture_diagram, state, api_key)
-            logging.info(f"✓ Step 6 complete: Generated {len(state.architecture_diagram)} char Mermaid diagram")
-        except Exception as e:
-            error_msg = create_friendly_error("Architecture Diagram", e)
-            raise HTTPException(status_code=503, detail=error_msg)
-        
-        # ===== STEP 7: Q&A Preparation (AI) =====
-        # WAITS for Steps 2, 3, 4 (needs ground_truth, business_story, pitch_deck)
-        logging.info("Step 7/9: Running AI - Q&A Preparation (questions, objections, timing)")
-        try:
-            await retry_on_error(generate_qa_preparation, state, api_key)
-            logging.info("✓ Step 7 complete: Generated Q&A preparation")
-        except Exception as e:
-            error_msg = create_friendly_error("Q&A Preparation", e)
-            raise HTTPException(status_code=503, detail=error_msg)
-        
-        # ===== STEP 8: Quality Review (AI) =====
-        # WAITS for Steps 4, 5 (needs pitch_deck and pitch_script)
-        logging.info("Step 8/9: Running AI - Quality Review (checking consistency, claims, alignment)")
-        try:
-            await retry_on_error(review_pitch_quality, state, api_key)
-            logging.info("✓ Step 8 complete: Generated quality review")
-        except Exception as e:
-            # Quality review is optional - log error but continue
-            logging.warning(f"Step 8 failed (optional): {e}")
-            state.quality_notes = state.quality_notes or {}
-            state.quality_notes['pitch_review'] = {
-                "overall_assessment": "Quality review unavailable",
-                "strengths": ["Content generated successfully"],
-                "priority_fixes": [],
-                "logical_consistency": [],
-                "overstated_claims": [],
-                "problem_solution_mismatch": []
-            }
-        
-        # ===== STEP 9: Quality Notes (computation, not AI) =====
-        logging.info("Step 9/9: Computing quality metrics")
-        await add_quality_notes(state)
-        logging.info("✓ Step 9 complete: All steps finished successfully")
-        
-        # Return complete state
+        # Return initial generation (deck only)
         return {
             "status": "success",
             "repo_info": state.repo_data,
@@ -1038,9 +985,9 @@ async def generate_pitch(request: GenerateRequest):
             "project_explanation": state.project_explanation,
             "business_story": state.business_story,
             "pitch_deck": state.pitch_deck,
-            "pitch_script": state.pitch_script,
-            "architecture_diagram": state.architecture_diagram,
-            "quality_notes": state.quality_notes
+            "pitch_script": None,  # Generated on-demand
+            "architecture_diagram": None,  # Generated on-demand
+            "quality_notes": None  # Skip for speed
         }
         
     except HTTPException:
